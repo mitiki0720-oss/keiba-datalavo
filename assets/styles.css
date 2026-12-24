@@ -189,8 +189,18 @@ table.entries tr.finished td { background: #fbfdfb; }
   margin-bottom: 10px;
   font-size: 14px;
   line-height: 1.7;
-  white-space: pre-wrap;
   word-break: break-word;
+}
+.prediction-text { white-space: pre-wrap; margin-top: 8px; }
+.prediction-meta { color: var(--muted); font-size: 13px; }
+.badge-ref { background: #f3f4f6; color: var(--muted); }
+.tickets {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--chip-bg);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.8;
 }
 
 /* Empty / notice states */

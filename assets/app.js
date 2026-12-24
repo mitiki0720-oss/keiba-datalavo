@@ -79,6 +79,7 @@
       renderDashboard();
       renderToday();
       renderReview();
+      fetchPredictions().then(renderReview);
     });
   }
 
@@ -180,6 +181,7 @@
       "／" + esc(val(race.surface)) + " " + (race.distance != null ? esc(race.distance) + "m" : "―") +
       "／天候：" + esc(val(race.weather)) +
       "／馬場：" + esc(val(race.trackCondition)) +
+      (race.courseDirection ? "／回り：" + esc(race.courseDirection) : "") +
       "／出走頭数：" + (race.entriesCount != null ? esc(race.entriesCount) : entries.length) +
       "</p></div>";
     if (!entries.length) {
@@ -211,36 +213,63 @@
   }
 
   /* ---------- Prediction (recordList only; records dict is never read) ---------- */
-  function loadPredictions() {
-    if (state.predictionsLoaded) { renderPredictions(); return; }
+  function fetchPredictions() {
+    if (state.predictionsLoaded) return Promise.resolve();
     state.predictionsLoaded = true;
-    fetchJson(PREDICTIONS_URL).then(function (data) {
+    return fetchJson(PREDICTIONS_URL).then(function (data) {
       state.predictions = data || {};
     }).catch(function () {
       state.predictions = null;
-    }).then(renderPredictions);
+    });
+  }
+  function loadPredictions() {
+    fetchPredictions().then(renderPredictions);
+  }
+  function predictionRecords() {
+    return (state.predictions && Array.isArray(state.predictions.recordList))
+      ? state.predictions.recordList : [];
   }
   function renderPredictions() {
     var meta = $("prediction-meta");
     var box = $("prediction-content");
     if (!box) return;
-    var list = (state.predictions && Array.isArray(state.predictions.recordList))
-      ? state.predictions.recordList : [];
+    var list = predictionRecords();
     if (meta) {
       meta.textContent = state.predictions && state.predictions.generatedAt
         ? "生成時刻：" + formatDateTime(state.predictions.generatedAt) : "";
     }
     if (!list.length) {
-      box.innerHTML = emptyState("予想はまだありません（ルール作成後に開始します）。");
+      box.innerHTML = emptyState("予想はまだありません。");
       return;
     }
     box.innerHTML = list.map(function (rec) {
       rec = rec || {};
-      var title = [rec.date, rec.venueName, rec.raceNo != null ? rec.raceNo + "R" : ""]
-        .filter(Boolean).join(" ");
+      var formal = rec.predictionScope === "formal";
+      var title = [rec.date, rec.venueName, rec.raceNo != null ? rec.raceNo + "R" : "",
+        rec.raceName || ""].filter(Boolean).join(" ");
+      var scopeBadge = formal
+        ? ' <span class="badge">正式</span>'
+        : ' <span class="badge badge-ref">参考</span>';
+      var stateBadge = rec.recordedSaveState === "validated"
+        ? ' <span class="badge">締切前保存</span>' : "";
+      var metaLine = formal
+        ? (rec.purchasePoints + "点／投資 " + Number(rec.investmentYen || 0).toLocaleString("ja-JP") + "円")
+        : ("名目 " + (rec.nominalPoints || 0) + "点（発走後参考のため精算対象外）");
+      var head = "<strong>" + esc(title) + "</strong>" + sourceBadge(rec.sourceType) +
+        scopeBadge + stateBadge + "<br>" +
+        '<span class="prediction-meta">' + esc(metaLine) +
+        "／発走：" + esc(val(rec.postTime)) +
+        "／保存：" + esc(formatDateTime(rec.recordedSavedAt)) + "</span>";
+      var ticketsHtml = "";
+      if (formal && Array.isArray(rec.tickets) && rec.tickets.length) {
+        ticketsHtml = '<div class="tickets">' + rec.tickets.map(function (t) {
+          return esc((t.no != null ? ("0" + t.no).slice(-2) : "") + " | " + (t.betType || "") +
+            " | " + (t.combination || "") + " | " + (t.tier || ""));
+        }).join("<br>") + "</div>";
+      }
       var body = rec.predictionText || rec.text || "";
-      return '<div class="prediction-item">' +
-        (title ? "<strong>" + esc(title) + "</strong>\n" : "") + esc(body) + "</div>";
+      return '<div class="prediction-item">' + head + ticketsHtml +
+        '<div class="prediction-text">' + esc(body) + "</div></div>";
     }).join("");
   }
 
@@ -260,6 +289,76 @@
     if (pop != null) parts.push(pop + "番人気");
     return parts.length ? parts.join(" ") : JSON.stringify(p);
   }
+  /* 精算は構造化ticketsを正本にする（原文パースはしない）。
+     正式分だけを対象にし、参考分は成績へ混ぜない。 */
+  function settlementHtml() {
+    if (!state.predictionsLoaded) return "";
+    var list = predictionRecords();
+    var resultMap = {};
+    venues().forEach(function (v) {
+      racesOf(v).forEach(function (r) {
+        if (r && r.result) resultMap[(v.venueCode || "") + "-" + r.raceNo] = r.result;
+      });
+    });
+    var formal = list.filter(function (r) { return r && r.predictionScope === "formal"; });
+    var reference = list.filter(function (r) { return r && r.predictionScope !== "formal"; });
+    var yen = function (n) { return Number(n || 0).toLocaleString("ja-JP") + "円"; };
+    var lines = "";
+    var settled = 0, hits = 0, pending = 0, invSum = 0, paySum = 0;
+    formal.forEach(function (rec) {
+      var title = esc([rec.venueName, rec.raceNo != null ? rec.raceNo + "R" : ""]
+        .filter(Boolean).join(" "));
+      var result = rec.date === (state.today && state.today.date)
+        ? resultMap[(rec.venueCode || "") + "-" + rec.raceNo] : null;
+      if (!result || !Array.isArray(result.finishOrder) || result.finishOrder.length < 3) {
+        pending++;
+        lines += '<div class="result-item"><span class="race-title">' + title +
+          "</span><br>結果待ち</div>";
+        return;
+      }
+      var winCombo = result.finishOrder.slice(0, 3).join("-");
+      var tickets = Array.isArray(rec.tickets) ? rec.tickets : [];
+      var hit = tickets.some(function (t) { return t && t.combination === winCombo; });
+      var payout = 0;
+      if (hit) {
+        var pe = (Array.isArray(result.payouts) ? result.payouts : []).filter(function (p) {
+          return p && p.betType === "３連単" && p.combination === winCombo;
+        })[0];
+        payout = pe ? Number(pe.payout) || 0 : 0;
+      }
+      settled++;
+      if (hit) hits++;
+      invSum += Number(rec.investmentYen) || 0;
+      paySum += payout;
+      var balance = payout - (Number(rec.investmentYen) || 0);
+      lines += '<div class="result-item"><span class="race-title">' + title + "</span><br>" +
+        (hit ? "🎯 的中" : "😢 不的中") + "（3連単 " + esc(winCombo) + "）<br>" +
+        "投資：" + yen(rec.investmentYen) + "／払戻：" + yen(payout) +
+        "／収支：" + (balance > 0 ? "+" : "") + yen(balance) + "</div>";
+    });
+    var html = '<div class="venue-block"><h3>予想の精算（正式分）</h3><div class="result-list">';
+    if (!formal.length) {
+      html += '<div class="result-item">正式予想はまだありません。</div>';
+    } else {
+      html += lines;
+      if (settled) {
+        var bal = paySum - invSum;
+        html += '<div class="result-item"><span class="race-title">合計（確定分）</span><br>' +
+          "対象：" + settled + "R／的中：" + hits + "R／投資：" + yen(invSum) +
+          "／払戻：" + yen(paySum) + "／収支：" + (bal > 0 ? "+" : "") + yen(bal) + "</div>";
+      }
+      if (pending) {
+        html += '<div class="result-item">結果待ち：' + pending + "R</div>";
+      }
+    }
+    html += "</div>";
+    if (reference.length) {
+      html += '<p class="prediction-meta">参考 ' + reference.length +
+        "件（発走後参考は正式成績に含めません）</p>";
+    }
+    return html + "</div>";
+  }
+
   function renderReview() {
     var meta = $("review-meta");
     var box = $("review-content");
@@ -292,7 +391,8 @@
           sourceBadge(v.sourceType) + '</h3><div class="result-list">' + items + "</div></div>";
       }
     });
-    box.innerHTML = any ? html : emptyState("確定した結果はまだありません。レース終了後にここへ表示されます。");
+    box.innerHTML = settlementHtml() +
+      (any ? html : emptyState("確定した結果はまだありません。レース終了後にここへ表示されます。"));
   }
 
   /* ---------- init ---------- */
