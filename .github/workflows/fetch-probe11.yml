@@ -1,0 +1,40 @@
+name: fetch-probe11
+
+# 工程3検証用プローブ第8弾：本物の出馬表ページと結果ページのHTML全量を
+# base64で保存し、パーサー開発の材料にする。結果は probe/results/*.b64.txt に自動commitされる。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe11
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Save sample JRADB pages (base64)
+        run: |
+          mkdir -p probe/results
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          curl -s -L --max-time 30 -A "$UA" 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00' -o /tmp/d.html
+          curl -s -L --max-time 30 -A "$UA" 'https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1009202604010220260905/70' -o /tmp/s.html
+          base64 -w 76 /tmp/d.html > probe/results/sample-d.b64.txt
+          base64 -w 76 /tmp/s.html > probe/results/sample-s.b64.txt
+          ls -la /tmp/d.html /tmp/s.html probe/results/
+          grep -oE '<title>[^<]*</title>' /tmp/d.html | head -1 || true
+          grep -oE '<title>[^<]*</title>' /tmp/s.html | head -1 || true
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/sample-d.b64.txt probe/results/sample-s.b64.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe11 sample pages [skip ci]'
+          git push
