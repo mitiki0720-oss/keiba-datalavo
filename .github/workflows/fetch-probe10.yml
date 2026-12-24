@@ -1,0 +1,66 @@
+name: fetch-probe10
+
+# 工程3検証用プローブ第7弾：56,158バイトのページの正体を特定する。
+# 対照実験（既知の正常ページ／チェックコード有効だが存在しないレース）を併記する。
+# 結果は probe/results/probe10.txt に自動commitされる（使い終わったら削除する）。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe10
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Identify the 56158 page
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe10.txt
+          : > "$OUT"
+          echo "fetch-probe10 page identification (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          fetch() { curl -s -L --max-time 30 -A "$UA" "$1" -o "$2" -w '%{http_code} %{size_download}'; }
+          text_of() { sed -e 's/<[^>]*>/ /g' "$1" | tr -s ' \t\r\n' ' ' | head -c 400; }
+
+          echo '--- control: known good past D (2026-10-24) ---' >> "$OUT"
+          echo "ctrl $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00' /tmp/c.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/c.html | head -1 >> "$OUT" || true
+
+          echo '--- weekend candidate (2026-12-27 nakayama r11) ---' >> "$OUT"
+          echo "cand $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1006202605081120261227/B2' /tmp/w.html)" >> "$OUT"
+          echo 'text:' >> "$OUT"
+          text_of /tmp/w.html >> "$OUT"; echo '' >> "$OUT"
+
+          echo '--- valid checksum, nonexistent race 13 on past day (2026-09-05 hanshin, D) ---' >> "$OUT"
+          echo "race13 $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1009202604011320260905/BB' /tmp/r13.html)" >> "$OUT"
+          echo 'text:' >> "$OUT"
+          text_of /tmp/r13.html >> "$OUT"; echo '' >> "$OUT"
+
+          echo '--- valid checksum, wrong kai09 on past day (2026-09-05 hanshin r2, D) ---' >> "$OUT"
+          echo "wrongkai $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1009202609010220260905/A9' /tmp/wk.html)" >> "$OUT"
+          echo 'text:' >> "$OUT"
+          text_of /tmp/wk.html >> "$OUT"; echo '' >> "$OUT"
+
+          echo '--- same Oct body, wrong check code ---' >> "$OUT"
+          echo "wrongcheck $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/FF' /tmp/x.html)" >> "$OUT"
+          echo 'text:' >> "$OUT"
+          text_of /tmp/x.html >> "$OUT"; echo '' >> "$OUT"
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe10.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe10 results [skip ci]'
+          git push
