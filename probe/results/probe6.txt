@@ -1,0 +1,110 @@
+fetch-probe6 CNAME construction context (GitHub Actions)
+jst=2026-12-24 13:05:29
+===== program page =====
+program 200 72527
+--- script srcs ---
+src="//web-cache.stream.ne.jp/web/jra/onetag2020/eqScript.js"
+src="//web-cache.stream.ne.jp/web/jra/onetag2020/jstScript.js"
+src="/common/js/common2.js"
+src="/common/js/jstmov2.js?version=2021"
+src="/common_r/footer/img/footer_logo_jra.svg"
+src="/common_r/footer/js/page_top.js?version=2025"
+src="/common_r/header/img/icon_beginner.svg"
+src="/common_r/header/img/icon_club_jra.svg"
+src="/common_r/header/img/icon_history.svg"
+src="/common_r/header/img/icon_login.svg"
+src="/common_r/header/img/icon_search.svg"
+src="/common_r/header/img/icon_submenu_category1_1.png"
+src="/common_r/header/img/icon_submenu_category1_2.png"
+src="/common_r/header/img/icon_submenu_category1_3.png"
+src="/common_r/header/img/icon_submenu_category1_4.png"
+src="/common_r/header/img/icon_submenu_category1_5.png"
+src="/common_r/header/img/icon_submenu_category1_7.png"
+src="/common_r/header/img/icon_submenu_category2_1.png"
+src="/common_r/header/img/icon_submenu_category2_2.png"
+src="/common_r/header/img/icon_submenu_category2_3.png"
+src="/common_r/header/img/icon_submenu_category2_4.png"
+src="/common_r/header/img/icon_submenu_category2_6.png"
+src="/common_r/header/img/icon_submenu_category3_1.png"
+src="/common_r/header/img/icon_submenu_category4_1.png"
+src="/common_r/header/img/icon_submenu_category4_2.png"
+src="/common_r/header/img/icon_submenu_category4_3.png"
+src="/common_r/header/img/icon_submenu_category5_1.png"
+src="/common_r/header/img/icon_submenu_category5_2.png"
+src="/common_r/header/img/icon_submenu_category5_3.png"
+src="/common_r/header/img/icon_submenu_category5_4.png"
+src="/common_r/header/img/icon_submenu_category5_5.png"
+src="/common_r/header/img/icon_submenu_category5_6.png"
+src="/common_r/header/img/icon_submenu_category_dento1.svg"
+src="/common_r/header/img/icon_submenu_category_dento2.svg"
+src="/common_r/header/img/icon_submenu_category_dento4.svg"
+src="/common_r/header/img/icon_submenu_category_jracard.png"
+src="/common_r/header/img/icon_submenu_category_win5.png"
+src="/common_r/header/img/logo_jra.svg"
+src="/common_r/header/img/logo_login_direct.svg"
+src="/common_r/header/img/logo_login_nar.svg"
+--- context around accessD.html (first 3) ---
+--- context around accessO.html (first 3) ---
+--- context around CNAME (first 5) ---
+===== sp result page (known CNAME) =====
+sp_accessS 200 70608
+--- CNAME strings in sp S page ---
+CNAME=sj01ude102024102103/B2
+CNAME=sj01ude102024103816/61
+CNAME=sj01ude102024104977/54
+CNAME=sj01ude102024106219/61
+CNAME=sj01ude102024106356/79
+CNAME=sw01sde1001202602050220260905/17
+CNAME=sw01sde1001202602060220260906/47
+CNAME=sw01sde1006202604010220260905/1F
+CNAME=sw01sde1006202604020220260906/4F
+CNAME=sw01sde1009202604010120260905/48
+CNAME=sw01sde1009202604010220260905/FD
+CNAME=sw01sde1009202604010320260905/B2
+CNAME=sw01sde1009202604010420260905/67
+CNAME=sw01sde1009202604010520260905/1C
+CNAME=sw01sde1009202604010620260905/D1
+CNAME=sw01sde1009202604010720260905/86
+CNAME=sw01sde1009202604010820260905/3B
+CNAME=sw01sde1009202604010920260905/F0
+CNAME=sw01sde1009202604011020260905/E5
+CNAME=sw01sde1009202604011120260905/9A
+CNAME=sw01sde1009202604011220260905/4F
+CNAME=sw01sde1009202604020220260906/2D
+--- hrefs with access in sp S page ---
+href="//www.jra.go.jp/accessibility/"
+href="/JRADB/accessS.html?CNAME=sw01sde1001202602050220260905/17"
+href="/JRADB/accessS.html?CNAME=sw01sde1001202602060220260906/47"
+href="/JRADB/accessS.html?CNAME=sw01sde1006202604010220260905/1F"
+href="/JRADB/accessS.html?CNAME=sw01sde1006202604020220260906/4F"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010120260905/48"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010220260905/FD"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010320260905/B2"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010420260905/67"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010520260905/1C"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010620260905/D1"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010720260905/86"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010820260905/3B"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604010920260905/F0"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604011020260905/E5"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604011120260905/9A"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604011220260905/4F"
+href="/JRADB/accessS.html?CNAME=sw01sde1009202604020220260906/2D"
+href="/JRADB/accessU.html?CNAME=sj01ude102024102103/B2"
+href="/JRADB/accessU.html?CNAME=sj01ude102024103816/61"
+href="/JRADB/accessU.html?CNAME=sj01ude102024104977/54"
+href="/JRADB/accessU.html?CNAME=sj01ude102024106219/61"
+href="/JRADB/accessU.html?CNAME=sj01ude102024106356/79"
+===== same CNAME on other access pages (sp) =====
+sp_accessD_samecname 200 70608
+sp_accessO_samecname 200 70608
+===== pc D page forms/selects =====
+pc_accessD 200 58876
+--- form tags ---
+<form action="//www.jra.go.jp/search/top/index.html" method="get" id="gs_top" name="gs_top"  accept-charset="UTF-8">
+<form id="commForm01" method="POST" enctype="application/x-www-form-urlencoded" style="margin-top:0em; margin-bottom:0em">
+<form id="commFormMulti" style="margin-top: 0em; margin-bottom: 0em;" enctype="application/x-www-form-urlencoded" method="POST">
+<form id="commFormPrt" method="POST" enctype="application/x-www-form-urlencoded" style="margin-top:0em; margin-bottom:0em" target="_blank">
+--- context around accessO in D page ---
+--- context around odds word in D page ---
+done
