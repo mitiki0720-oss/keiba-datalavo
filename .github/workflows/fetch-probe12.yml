@@ -1,0 +1,68 @@
+name: fetch-probe12
+
+# 工程3検証用プローブ第9弾：オッズページのサンプル取得と、
+# 今夜公開されるはずの週末出馬表（生きたDページ）の捕獲。
+# 木曜20:00 JSTに自動実行（cron）＋手動実行可。結果は probe/results/ に自動commitされる。
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 11 * * 4'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe12
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Odds sample + live D hunt
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe12.txt
+          : > "$OUT"
+          echo "fetch-probe12 (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+
+          echo '--- odds sample: 2026-09-05 hanshin 2R ---' >> "$OUT"
+          curl -s -L --max-time 30 -A "$UA" 'https://www.jra.go.jp/JRADB/accessO.html?CNAME=pw151ou1009202604010220260905Z/B2' -o /tmp/o.html -w 'odds http=%{http_code} size=%{size_download}\n' >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/o.html | head -1 >> "$OUT" || true
+          base64 -w 76 /tmp/o.html > probe/results/sample-o.b64.txt
+
+          echo '--- live D hunt: 2026-12-26/27 candidates (race 1) ---' >> "$OUT"
+          node -e '
+          const W=[0,82,0,0,132,0,0,223,0,41,74,100,0,131,7,0,49,16,115,82,181,0,0,0,0,24,123,90,189];
+          const ck=b=>{let s=0;for(let i=0;i<29;i++)s+=W[i]*b.charCodeAt(i);return (s%256).toString(16).toUpperCase().padStart(2,"0");};
+          for (const v of ["06","07","09"]) for (const kai of ["04","05","06"]) for (const [day,date] of [["07","20261226"],["08","20261227"]]) {
+            const body=`pw01dde10${v}2026${kai}${day}01${date}`;
+            console.log(`${v} ${kai} ${day} ${date} https://www.jra.go.jp/JRADB/accessD.html?CNAME=${body}/${ck(body)}`);
+          }' > /tmp/cands.txt
+          FOUND=''
+          while read -r v kai day date url; do
+            code_size=$(curl -s -L --max-time 30 -A "$UA" "$url" -o /tmp/cand.html -w '%{http_code} %{size_download}')
+            title=$(grep -oE '<title>[^<]*</title>' /tmp/cand.html | head -1)
+            echo "venue=$v kai=$kai day=$day date=$date $code_size $title" >> "$OUT"
+            if [ -z "$FOUND" ] && ! grep -q '検索エラー' /tmp/cand.html && ! grep -q '掲載は終了' /tmp/cand.html; then
+              base64 -w 76 /tmp/cand.html > probe/results/sample-live-d.b64.txt
+              echo "SAVED live D: venue=$v kai=$kai day=$day date=$date" >> "$OUT"
+              FOUND=1
+            fi
+          done < /tmp/cands.txt
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe12.txt probe/results/sample-o.b64.txt
+          git add probe/results/sample-live-d.b64.txt 2>/dev/null || true
+          git diff --cached --quiet || git commit -m 'fetch-probe12 results [skip ci]'
+          git push
