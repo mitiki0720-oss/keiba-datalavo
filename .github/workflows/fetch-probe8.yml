@@ -1,0 +1,74 @@
+name: fetch-probe8
+
+# 工程3検証用プローブ第5弾：PC版JRADBのJS（CNAME生成ロジックの可能性）と
+# G1ページ・成績表ページに埋め込まれた実CNAMEを探す。
+# 結果は probe/results/probe8.txt に自動commitされる（使い終わったら削除する）。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe8
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe JS and embedded CNAMEs
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe8.txt
+          : > "$OUT"
+          echo "fetch-probe8 JS + embedded CNAME hunt (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          fetch() { curl -s -L --max-time 30 -A "$UA" "$1" -o "$2" -w '%{http_code} %{size_download}'; }
+
+          echo '===== pc D page scripts =====' >> "$OUT"
+          echo "pcD $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00' /tmp/d.html)" >> "$OUT"
+          grep -oE 'src="[^"]+\.js[^"]*"' /tmp/d.html | sort -u > /tmp/scripts.txt || true
+          cat /tmp/scripts.txt >> "$OUT"
+          echo '--- fetch JRADB/local JS and grep cname ---' >> "$OUT"
+          while read -r line; do
+            SRC=$(echo "$line" | sed -E 's/.*src="([^"]+)".*/\1/')
+            case "$SRC" in
+              //*) URL="https:${SRC}" ;;
+              /*) URL="https://www.jra.go.jp${SRC}" ;;
+              http*) URL="$SRC" ;;
+              *) URL="https://www.jra.go.jp/JRADB/${SRC}" ;;
+            esac
+            echo "js ${URL} $(fetch "$URL" /tmp/j.js)" >> "$OUT"
+            grep -oiE '.{80}cname.{180}' /tmp/j.js | head -4 >> "$OUT" || true
+          done < /tmp/scripts.txt
+
+          echo '===== G1 pages =====' >> "$OUT"
+          for U in 'https://www.jra.go.jp/keiba/g1/arima/data.html' 'https://www.jra.go.jp/keiba/g1/arima/horse.html' 'https://www.jra.go.jp/keiba/g1/hopeful/data.html' 'https://www.jra.go.jp/keiba/g1/hopeful/horse.html'; do
+            echo "page ${U} $(fetch "$U" /tmp/g.html)" >> "$OUT"
+            grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/g.html | sort -u | head -20 >> "$OUT" || true
+            grep -oE '(pw01|sw01|sj01)[A-Za-z0-9/]+' /tmp/g.html | sort -u | head -20 >> "$OUT" || true
+          done
+
+          echo '===== seiseki index =====' >> "$OUT"
+          echo "seiseki $(fetch 'https://www.jra.go.jp/datafile/seiseki/' /tmp/s.html)" >> "$OUT"
+          grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/s.html | sort -u | head -20 >> "$OUT" || true
+          grep -oE 'href="[^"]*"' /tmp/s.html | grep -iE 'seiseki|jradb' | sort -u | head -30 >> "$OUT" || true
+
+          echo '===== sp top =====' >> "$OUT"
+          echo "sptop $(fetch 'https://sp.jra.jp/' /tmp/sp.html)" >> "$OUT"
+          grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/sp.html | sort -u | head -30 >> "$OUT" || true
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe8.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe8 results [skip ci]'
+          git push
