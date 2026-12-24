@@ -1,25 +1,25 @@
 fetch-probe12 (GitHub Actions)
-jst=2026-12-24 13:33:35
+jst=2026-12-25 02:37:25
 --- odds sample: 2026-09-05 hanshin 2R ---
 odds http=200 size=56022
 --- live D hunt: 2026-12-26/27 candidates (race 1) ---
-venue=06 kai=04 day=07 date=20261226 200 56158 
-SAVED live D: venue=06 kai=04 day=07 date=20261226
-venue=06 kai=04 day=08 date=20261227 200 56158 
-venue=06 kai=05 day=07 date=20261226 200 56158 
-venue=06 kai=05 day=08 date=20261227 200 56158 
-venue=06 kai=06 day=07 date=20261226 200 56158 
-venue=06 kai=06 day=08 date=20261227 200 56158 
-venue=07 kai=04 day=07 date=20261226 200 56158 
-venue=07 kai=04 day=08 date=20261227 200 56158 
-venue=07 kai=05 day=07 date=20261226 200 56158 
-venue=07 kai=05 day=08 date=20261227 200 56158 
-venue=07 kai=06 day=07 date=20261226 200 56158 
-venue=07 kai=06 day=08 date=20261227 200 56158 
-venue=09 kai=04 day=07 date=20261226 200 56158 
-venue=09 kai=04 day=08 date=20261227 200 56158 
-venue=09 kai=05 day=07 date=20261226 200 56158 
-venue=09 kai=05 day=08 date=20261227 200 56158 
-venue=09 kai=06 day=07 date=20261226 200 56158 
-venue=09 kai=06 day=08 date=20261227 200 56158 
+venue=06 kai=04 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=06 kai=04 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=06 kai=05 day=07 date=20261226 200 142914 <title>出馬表　JRA</title>
+SAVED live D: venue=06 kai=05 day=07 date=20261226
+venue=06 kai=05 day=08 date=20261227 200 128507 <title>出馬表　JRA</title>
+venue=06 kai=06 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=06 kai=06 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=07 kai=04 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=07 kai=04 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=07 kai=05 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=07 kai=05 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=07 kai=06 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=07 kai=06 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=09 kai=04 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=09 kai=04 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=09 kai=05 day=07 date=20261226 200 137290 <title>出馬表　JRA</title>
+venue=09 kai=05 day=08 date=20261227 200 136987 <title>出馬表　JRA</title>
+venue=09 kai=06 day=07 date=20261226 200 56158 <title>ＤＢ検索エラー　JRA</title>
+venue=09 kai=06 day=08 date=20261227 200 56158 <title>ＤＢ検索エラー　JRA</title>
 done
