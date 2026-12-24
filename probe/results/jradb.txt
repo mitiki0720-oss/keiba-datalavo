@@ -1,0 +1,6 @@
+fetch-probe2 JRADB real pages (GitHub Actions)
+jst=2026-12-24 12:11:56
+entry https://www.jra.go.jp/keiba/ bytes=62907
+entry https://sp.jra.jp/ bytes=106669
+entry https://www.jra.go.jp/ bytes=98900
+done
