@@ -3,13 +3,14 @@ name: update-jra-data
 # 中央競馬（JRA）データの自動更新。
 # JRADB（出馬表・結果・オッズ）から当日のJRA会場分を生成し、
 # data/keiba/today.generated.json と data/keiba/jra-meetings.json を更新する。
-# NAR側ワークフロー（毎時00/30分）と衝突を避けるため10/40分に実行する。
+# 更新頻度は1時間に1回（2026-12-24 くらり決定）。NAR側（毎時00分）と
+# 衝突を避けるため毎時10分に実行する。
 
 on:
   workflow_dispatch:
   schedule:
-    # UTC 22:10-15:40 = JST 07:10-24:40（30分間隔）
-    - cron: '10,40 0-15,22,23 * * *'
+    # UTC 22:10-15:10 = JST 07:10-24:10（1時間間隔）
+    - cron: '10 0-15,22,23 * * *'
 
 permissions:
   contents: write
