@@ -1,0 +1,57 @@
+name: fetch-probe9
+
+# 工程3検証用プローブ第6弾（最終確認）：解読したチェックコードで組み立てた
+# 今週末（2026-12-26/27）候補CNAMEを実際に取得し、本物のレースページが返るか確認する。
+# 結果は probe/results/probe9.txt に自動commitされる（使い終わったら削除する）。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe9
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify constructed CNAMEs live
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe9.txt
+          : > "$OUT"
+          echo "fetch-probe9 live verification of constructed CNAMEs (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          try() {
+            code_size=$(curl -s -L --max-time 30 -A "$UA" "$1" -o /tmp/v.html -w '%{http_code} %{size_download}')
+            title=$(grep -oE '<title>[^<]*</title>' /tmp/v.html | head -1)
+            echo "$2 ${code_size} ${title} url=$1" >> "$OUT"
+          }
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1006202605070120261226/30' D_nakayama_1226_r1
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1006202605071120261226/82' D_nakayama_1226_r11
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1006202605081120261227/B2' D_nakayama_1227_r11_arima_candidate
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1006202605080120261227/60' D_nakayama_1227_r1
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1009202605071120261226/60' D_hanshin_1226_r11
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1009202605081120261227/90' D_hanshin_1227_r11
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1006202604071120261226/51' D_nakayama_kai04_1226_r11
+          try 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1009202604081120261227/5F' D_hanshin_kai04_1227_r11
+          echo '--- thisweek meeting info text ---' >> "$OUT"
+          curl -s -L --max-time 30 -A "$UA" 'https://www.jra.go.jp/keiba/thisweek/' -o /tmp/tw.html
+          grep -oE '第[0-9０-９]+回[^<「]{0,30}' /tmp/tw.html | sort -u | head -20 >> "$OUT" || true
+          grep -oE '[0-9]+回(中山|阪神|東京|京都|中京|小倉|新潟|福島|札幌|函館)[^<]{0,16}' /tmp/tw.html | sort -u | head -20 >> "$OUT" || true
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe9.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe9 results [skip ci]'
+          git push
