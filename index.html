@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KURARI DATA LAVO｜HORSE RACING EDITION</title>
+<meta name="description" content="中央競馬（JRA）・地方競馬（NAR）・ばんえいのレースデータ、予想、結果レビュー。">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-block">
+      <span class="kicker">RACE DATA &amp; ANALYSIS</span>
+      <h1 class="site-title">KURARI DATA LAVO</h1>
+      <p class="subline">HORSE RACING EDITION｜中央・地方・ばんえいのデータを読む</p>
+    </div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#dashboard-page" data-nav="dashboard-page">Dashboard</a>
+      <a href="#races-page" data-nav="races-page">Today</a>
+      <a href="#prediction-page" data-nav="prediction-page">Prediction</a>
+      <a href="#review-page" data-nav="review-page">Review</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-shell">
+  <section id="dashboard-page" class="page" data-page>
+    <div class="page-head">
+      <h2>Dashboard</h2>
+      <p class="meta-line" id="dashboard-meta">データを読み込んでいます…</p>
+    </div>
+    <div id="dashboard-content"></div>
+  </section>
+
+  <section id="races-page" class="page" data-page hidden>
+    <div class="page-head">
+      <h2>Today</h2>
+      <p class="meta-line" id="today-meta">データを読み込んでいます…</p>
+    </div>
+    <div class="picker-row">
+      <label>開催場
+        <select id="venue-select" aria-label="開催場"></select>
+      </label>
+      <label>レース
+        <select id="race-select" aria-label="レース"></select>
+      </label>
+    </div>
+    <div id="today-content"></div>
+  </section>
+
+  <section id="prediction-page" class="page" data-page hidden>
+    <div class="page-head">
+      <h2>Prediction</h2>
+      <p class="meta-line" id="prediction-meta"></p>
+    </div>
+    <div id="prediction-content"></div>
+  </section>
+
+  <section id="review-page" class="page" data-page hidden>
+    <div class="page-head">
+      <h2>Review</h2>
+      <p class="meta-line" id="review-meta">データを読み込んでいます…</p>
+    </div>
+    <div id="review-content"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>KURARI DATA LAVO｜HORSE RACING EDITION</p>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
