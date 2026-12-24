@@ -1,0 +1,77 @@
+name: fetch-probe6
+
+# 工程3検証用プローブ第3弾：programページとSP版ページの文脈を抽出し、
+# CNAMEの組み立て方（チェックコード含む）を特定する。
+# 結果は probe/results/probe6.txt に自動commitされる（使い終わったら削除する）。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe6
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe CNAME construction context
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe6.txt
+          : > "$OUT"
+          echo "fetch-probe6 CNAME construction context (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          fetch() { curl -s -L --max-time 30 -A "$UA" "$1" -o "$2" -w '%{http_code} %{size_download}'; }
+
+          echo '===== program page =====' >> "$OUT"
+          echo "program $(fetch 'https://www.jra.go.jp/keiba/program/' /tmp/prog.html)" >> "$OUT"
+          echo '--- script srcs ---' >> "$OUT"
+          grep -oE 'src="[^"]+"' /tmp/prog.html | sort -u | head -40 >> "$OUT" || true
+          echo '--- context around accessD.html (first 3) ---' >> "$OUT"
+          grep -oE '.{160}accessD\.html.{220}' /tmp/prog.html | head -3 >> "$OUT" || true
+          echo '--- context around accessO.html (first 3) ---' >> "$OUT"
+          grep -oE '.{160}accessO\.html.{220}' /tmp/prog.html | head -3 >> "$OUT" || true
+          echo '--- context around CNAME (first 5) ---' >> "$OUT"
+          grep -oE '.{80}CNAME.{160}' /tmp/prog.html | head -5 >> "$OUT" || true
+
+          echo '===== sp result page (known CNAME) =====' >> "$OUT"
+          SURL='https://sp.jra.jp/JRADB/accessS.html?CNAME=sw01sde1009202604010220260905/FD'
+          echo "sp_accessS $(fetch "$SURL" /tmp/sp_s.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/sp_s.html | head -1 >> "$OUT" || true
+          echo '--- CNAME strings in sp S page ---' >> "$OUT"
+          grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/sp_s.html | sort -u | head -80 >> "$OUT" || true
+          echo '--- hrefs with access in sp S page ---' >> "$OUT"
+          grep -oE 'href="[^"]*access[^"]*"' /tmp/sp_s.html | sort -u | head -40 >> "$OUT" || true
+
+          echo '===== same CNAME on other access pages (sp) =====' >> "$OUT"
+          for P in accessD accessO; do
+            echo "sp_${P}_samecname $(fetch "https://sp.jra.jp/JRADB/${P}.html?CNAME=sw01sde1009202604010220260905/FD" /tmp/sp_x.html)" >> "$OUT"
+            grep -oE '<title>[^<]*</title>' /tmp/sp_x.html | head -1 >> "$OUT" || true
+          done
+
+          echo '===== pc D page forms/selects =====' >> "$OUT"
+          DURL='https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00'
+          echo "pc_accessD $(fetch "$DURL" /tmp/d.html)" >> "$OUT"
+          echo '--- form tags ---' >> "$OUT"
+          grep -oE '<form[^>]*>' /tmp/d.html | head -10 >> "$OUT" || true
+          echo '--- context around accessO in D page ---' >> "$OUT"
+          grep -oE '.{100}accessO.{160}' /tmp/d.html | head -3 >> "$OUT" || true
+          echo '--- context around odds word in D page ---' >> "$OUT"
+          grep -oE '.{60}オッズ.{120}' /tmp/d.html | head -3 >> "$OUT" || true
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe6.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe6 results [skip ci]'
+          git push
