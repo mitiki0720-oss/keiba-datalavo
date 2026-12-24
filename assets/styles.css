@@ -1,0 +1,212 @@
+/* KURARI DATA LAVO - HORSE RACING EDITION (static, no build) */
+:root {
+  --navy: #173a2e;
+  --accent: #1d7a4f;
+  --accent-deep: #0f5c39;
+  --line: #d8e2dc;
+  --muted: #5c6f66;
+  --foam: #f4faf6;
+  --card-bg: #ffffff;
+  --chip-bg: #eef5f0;
+  --warn: #8a6d1a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP",
+    "Yu Gothic", Meiryo, system-ui, sans-serif;
+  color: #21312a;
+  background: linear-gradient(180deg, #f2f8f4 0%, #e9f2ec 100%);
+  min-height: 100vh;
+}
+
+/* Header (modeled on boatrace-datalavo SiteHeader) */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(18px);
+  background: rgba(244, 250, 246, 0.85);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  width: min(1600px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.brand-block { display: grid; gap: 6px; }
+.kicker {
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+.site-title {
+  margin: 0;
+  font-size: clamp(26px, 2.2vw, 36px);
+  line-height: 1.1;
+  font-weight: 800;
+  color: var(--navy);
+}
+.subline { margin: 0; font-size: 14px; color: var(--muted); }
+
+.site-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.site-nav a {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.site-nav a.active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--foam);
+  font-weight: 800;
+}
+
+/* Layout */
+.page-shell {
+  width: min(1600px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 24px 0 48px;
+}
+.page-head h2 {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 2vw, 30px);
+  color: var(--navy);
+}
+.meta-line { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 26px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Cards */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 4px 14px rgba(23, 58, 46, 0.05);
+}
+.card h3 { margin: 0 0 8px; font-size: 18px; color: var(--navy); }
+.card .card-lines { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
+.card-link { text-decoration: none; color: inherit; display: block; }
+.card-link:hover .card { border-color: var(--accent); }
+
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  border: 1px solid var(--line);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.badge-banei { background: #f5efe2; color: var(--warn); border-color: #e4d9bd; }
+
+/* Pickers */
+.picker-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.picker-row label { font-size: 13px; font-weight: 700; color: var(--muted); display: grid; gap: 6px; }
+.picker-row select {
+  font-size: 15px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  min-width: 180px;
+}
+
+/* Race detail + tables */
+.race-head {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.race-head h3 { margin: 0 0 6px; font-size: 20px; color: var(--navy); }
+.race-head p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+table.entries { border-collapse: collapse; width: 100%; min-width: 880px; font-size: 14px; }
+table.entries th, table.entries td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+table.entries th { background: var(--chip-bg); color: var(--navy); font-size: 13px; }
+table.entries td.num, table.entries th.num { text-align: right; }
+table.entries tr.finished td { background: #fbfdfb; }
+
+/* Review */
+.venue-block { margin-bottom: 26px; }
+.venue-block > h3 { margin: 0 0 10px; font-size: 19px; color: var(--navy); }
+.result-list { display: grid; gap: 10px; }
+.result-item {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.result-item .race-title { font-weight: 800; color: var(--navy); }
+.payout-line { color: var(--muted); }
+
+/* Prediction */
+.prediction-item {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Empty / notice states */
+.empty-state {
+  background: var(--card-bg);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .header-inner, .page-shell { width: calc(100% - 28px); }
+  .site-nav a { padding: 8px 12px; font-size: 14px; }
+  .picker-row select { min-width: 150px; }
+}
