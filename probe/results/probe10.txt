@@ -1,0 +1,21 @@
+fetch-probe10 page identification (GitHub Actions)
+jst=2026-12-24 13:24:57
+--- control: known good past D (2026-10-24) ---
+ctrl 200 58876
+--- weekend candidate (2026-12-27 nakayama r11) ---
+cand 200 56158
+text:
+ ＤＢ検索エラー　JRA <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PTJSNZGJ" height="0" width="0" style="display:none;visibility:hidden"> 本文へ移動する ニュース 企業情報 社会貢献活動 レース情報 <img src="/common_r/header/img/logo_jra.svg" alt="JRA 日本中央競馬会" /> <a href="https://www.ipat.jra.go.jp/" target="_blank" title="新規ウインドウで開きます" class="sp_link_check" data-sp-
+--- valid checksum, nonexistent race 13 on past day (2026-09-05 hanshin, D) ---
+race13 200 56158
+text:
+ ＤＢ検索エラー　JRA <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PTJSNZGJ" height="0" width="0" style="display:none;visibility:hidden"> 本文へ移動する ニュース 企業情報 社会貢献活動 レース情報 <img src="/common_r/header/img/logo_jra.svg" alt="JRA 日本中央競馬会" /> <a href="https://www.ipat.jra.go.jp/" target="_blank" title="新規ウインドウで開きます" class="sp_link_check" data-sp-
+--- valid checksum, wrong kai09 on past day (2026-09-05 hanshin r2, D) ---
+wrongkai 200 56158
+text:
+ ＤＢ検索エラー　JRA <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PTJSNZGJ" height="0" width="0" style="display:none;visibility:hidden"> 本文へ移動する ニュース 企業情報 社会貢献活動 レース情報 <img src="/common_r/header/img/logo_jra.svg" alt="JRA 日本中央競馬会" /> <a href="https://www.ipat.jra.go.jp/" target="_blank" title="新規ウインドウで開きます" class="sp_link_check" data-sp-
+--- same Oct body, wrong check code ---
+wrongcheck 200 56023
+text:
+ パラメータエラー　JRA <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PTJSNZGJ" height="0" width="0" style="display:none;visibility:hidden"> 本文へ移動する ニュース 企業情報 社会貢献活動 レース情報 <img src="/common_r/header/img/logo_jra.svg" alt="JRA 日本中央競馬会" /> <a href="https://www.ipat.jra.go.jp/" target="_blank" title="新規ウインドウで開きます" class="sp_link_check" data-s
+done
