@@ -300,6 +300,11 @@ function buildJson({ racelistCsv, horselistCsv, paybackCsv, oddsCsv }) {
         finish: isStatus ? marginRaw : finishNum,
         time: isStatus ? null : strOrNull(h['タイム']),
         margin: isStatus ? null : strOrNull(h['着差']),
+        // 成績系（公式CSVの直接項目。予想の評価材料として追加 2026-12-24 工程4）
+        careerRecord: strOrNull(h['全成績']),
+        venueRecord: strOrNull(h['当競馬場成績']),
+        distanceRecord: strOrNull(h['うち当距離成績']),
+        bestTime: strOrNull(h['最高タイム']),
       };
     });
 
@@ -337,6 +342,7 @@ function buildJson({ racelistCsv, horselistCsv, paybackCsv, oddsCsv }) {
       postTime: postTime(r['発走時刻']),
       name: strOrNull(r['レース名']),
       surface: strOrNull(r['芝ダート区分']),
+      courseDirection: strOrNull(r['回り']),
       distance: numOrNull(r['距離']),
       weather: strOrNull(r['天候']),
       trackCondition: strOrNull(r['馬場']),
