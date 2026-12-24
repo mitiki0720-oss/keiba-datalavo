@@ -1,0 +1,50 @@
+name: fetch-probe14
+
+# 工程3検証用プローブ第11弾：券種別オッズページ（馬連・ワイド・馬単・3連複・3連単）の
+# サンプルをPOSTで取得する。結果は probe/results/sample-o-*.b64.txt に自動commitされる。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe14
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch per-bet-type odds pages
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe14.txt
+          : > "$OUT"
+          echo "fetch-probe14 per-bet-type odds (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          post() {
+            curl -s -L --max-time 30 -A "$UA" -X POST --data-urlencode "CNAME=$2" 'https://www.jra.go.jp/JRADB/accessO.html' -o "/tmp/$1.html" -w "$1 http=%{http_code} size=%{size_download}\n" >> "$OUT"
+            iconv -f SHIFT_JIS -t UTF-8 "/tmp/$1.html" > "/tmp/$1.txt" 2>/dev/null || cp "/tmp/$1.html" "/tmp/$1.txt"
+            grep -oE '<title>[^<]*</title>' "/tmp/$1.txt" | head -1 >> "$OUT" || true
+            base64 -w 76 "/tmp/$1.html" > "probe/results/sample-o-$1.b64.txt"
+          }
+          post umaren 'pw154ou1009202604010220260905Z/3E'
+          post wide 'pw155ou1009202604010220260905Z/C2'
+          post umatan 'pw156ou1009202604010220260905Z/46'
+          post trio 'pw157ou1009202604010220260905Z99/2C'
+          post tierce 'pw158ou1009202604010220260905Z/4E'
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/
+          git diff --cached --quiet || git commit -m 'fetch-probe14 results [skip ci]'
+          git push
