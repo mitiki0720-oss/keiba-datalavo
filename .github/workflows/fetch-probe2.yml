@@ -1,0 +1,67 @@
+name: fetch-probe2
+
+on:
+  push:
+    paths:
+      - 'probe/run2.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe2
+  cancel-in-progress: false
+
+jobs:
+  probe2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe JRADB real pages
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/jradb.txt
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+          {
+            echo "fetch-probe2 JRADB real pages (GitHub Actions)"
+            TZ=Asia/Tokyo date '+jst=%Y-%m-%d %H:%M:%S'
+          } > "$OUT"
+          for entry in 'https://www.jra.go.jp/keiba/' 'https://sp.jra.jp/' 'https://www.jra.go.jp/'; do
+            f=$(mktemp)
+            curl -sL -A "$UA" --max-time 45 "$entry" -o "$f" || true
+            echo "entry $entry bytes=$(wc -c < "$f")" >> "$OUT"
+            grep -oE 'access[DSOU]\.html\?CNAME=[A-Za-z0-9%/_-]+' "$f" | sort -u | head -20 | while read -r p; do echo "found_pc $p" >> "$OUT"; done
+            grep -oE 'https://(www|sp|app)\.jra\.go\.jp/JRADB/access[DSOU]\.html\?CNAME=[A-Za-z0-9%/_-]+' "$f" | sort -u | head -20 | while read -r u; do echo "found_full $u" >> "$OUT"; done
+            rm -f "$f"
+            sleep 2
+          done
+          grep '^found_pc accessD' "$OUT" | awk '{print $2}' | head -4 | while read -r p; do
+            body=$(mktemp)
+            meta=$(curl -sL -o "$body" -w '%{http_code} %{size_download}' -A "$UA" --max-time 45 "https://www.jra.go.jp/JRADB/$p" || echo 'CURL_FAIL 0')
+            title=$(iconv -f SHIFT_JIS -t UTF-8 "$body" 2>/dev/null | grep -oE '<title>[^<]*</title>' | head -1)
+            echo "try_pc $p http_bytes=$meta title=$title" >> "$OUT"
+            rm -f "$body"
+            sleep 2
+          done
+          grep '^found_full' "$OUT" | awk '{print $2}' | head -4 | while read -r u; do
+            body=$(mktemp)
+            meta=$(curl -sL -o "$body" -w '%{http_code} %{size_download}' -A "$UA" --max-time 45 "$u" || echo 'CURL_FAIL 0')
+            title=$(iconv -f SHIFT_JIS -t UTF-8 "$body" 2>/dev/null | grep -oE '<title>[^<]*</title>' | head -1)
+            echo "try_full $u http_bytes=$meta title=$title" >> "$OUT"
+            rm -f "$body"
+            sleep 2
+          done
+          echo "done" >> "$OUT"
+          cat "$OUT"
+          { echo '## fetch-probe2 results'; echo '```'; cat "$OUT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit probe2 results
+        continue-on-error: true
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/jradb.txt
+          git commit -m 'fetch-probe2 results [skip ci]' || echo 'no changes'
+          git push
