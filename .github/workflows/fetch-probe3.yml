@@ -1,0 +1,75 @@
+name: fetch-probe3
+
+on:
+  push:
+    paths:
+      - 'probe/run3.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe3
+  cancel-in-progress: false
+
+jobs:
+  probe3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe JRADB known CNAME and netkeiba race pages
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/jradb3.txt
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+          {
+            echo "fetch-probe3 known-CNAME direct + netkeiba (GitHub Actions)"
+            TZ=Asia/Tokyo date '+jst=%Y-%m-%d %H:%M:%S'
+          } > "$OUT"
+          try() {
+            label="$1"; url="$2"
+            body=$(mktemp)
+            meta=$(curl -sL -o "$body" -w '%{http_code} %{size_download}' -A "$UA" --max-time 45 "$url" || echo 'CURL_FAIL 0')
+            title=$(iconv -f SHIFT_JIS -t UTF-8 "$body" 2>/dev/null | grep -oE '<title>[^<]*</title>' | head -1)
+            denied=''
+            if grep -qi 'Access Denied' "$body" 2>/dev/null; then denied='akamai_denied'; fi
+            echo "$label http_bytes=$meta $denied title=$title url=$url" >> "$OUT"
+            rm -f "$body"
+            sleep 2
+          }
+          try jradb_accessD_pc 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00'
+          try jradb_accessS_sp 'https://sp.jra.jp/JRADB/accessS.html?CNAME=sw01sde1009202604010220260905/FD'
+          try jradb_accessO_pc 'https://www.jra.go.jp/JRADB/accessO.html?CNAME=pw151ou1005202605081120261129Z/65'
+          for u in 'https://www.jra.go.jp/keiba/thisweek/' 'https://www.jra.go.jp/keiba/'; do
+            f=$(mktemp)
+            curl -sL -A "$UA" --max-time 45 "$u" -o "$f" || true
+            cnt=$(grep -o 'JRADB' "$f" | wc -l)
+            echo "deep $u bytes=$(wc -c < "$f") jradb_mentions=$cnt" >> "$OUT"
+            grep -oE '(action|href)="[^"]*JRADB[^"]*"' "$f" | head -5 | while read -r l; do echo "deep_link $l" >> "$OUT"; done
+            rm -f "$f"
+            sleep 2
+          done
+          f=$(mktemp)
+          curl -sL -A "$UA" --max-time 45 'https://race.netkeiba.com/top/race_list.html' -o "$f" || true
+          echo "netkeiba_list bytes=$(wc -c < "$f")" >> "$OUT"
+          rid=$(grep -oE 'race_id=[0-9]{12}' "$f" | head -1 | cut -d= -f2)
+          echo "netkeiba_first_race_id=$rid" >> "$OUT"
+          rm -f "$f"
+          if [ -n "$rid" ]; then
+            try netkeiba_shutuba "https://race.netkeiba.com/race/shutuba.html?race_id=$rid"
+            try netkeiba_result "https://race.netkeiba.com/race/result.html?race_id=$rid"
+          fi
+          echo "done" >> "$OUT"
+          cat "$OUT"
+          { echo '## fetch-probe3 results'; echo '```'; cat "$OUT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit probe3 results
+        continue-on-error: true
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/jradb3.txt
+          git commit -m 'fetch-probe3 results [skip ci]' || echo 'no changes'
+          git push
