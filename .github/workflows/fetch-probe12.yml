@@ -47,9 +47,10 @@ jobs:
           FOUND=''
           while read -r v kai day date url; do
             code_size=$(curl -s -L --max-time 30 -A "$UA" "$url" -o /tmp/cand.html -w '%{http_code} %{size_download}')
-            title=$(grep -oE '<title>[^<]*</title>' /tmp/cand.html | head -1)
+            title=$(iconv -f SHIFT_JIS -t UTF-8 /tmp/cand.html 2>/dev/null | grep -oE '<title>[^<]*</title>' | head -1)
             echo "venue=$v kai=$kai day=$day date=$date $code_size $title" >> "$OUT"
-            if [ -z "$FOUND" ] && ! grep -q '検索エラー' /tmp/cand.html && ! grep -q '掲載は終了' /tmp/cand.html; then
+            iconv -f SHIFT_JIS -t UTF-8 /tmp/cand.html > /tmp/cand.txt 2>/dev/null || cp /tmp/cand.html /tmp/cand.txt
+            if [ -z "$FOUND" ] && grep -q '出馬表' /tmp/cand.txt && ! grep -q '検索エラー' /tmp/cand.txt && ! grep -q '掲載は終了' /tmp/cand.txt; then
               base64 -w 76 /tmp/cand.html > probe/results/sample-live-d.b64.txt
               echo "SAVED live D: venue=$v kai=$kai day=$day date=$date" >> "$OUT"
               FOUND=1
