@@ -1,0 +1,50 @@
+name: fetch-probe13
+
+# 工程3検証用プローブ第10弾：オッズページはPOST送信が必要か検証する。
+# 結果は probe/results/probe13.txt と sample-o-post.b64.txt に自動commitされる。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe13
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Odds page POST test
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe13.txt
+          : > "$OUT"
+          echo "fetch-probe13 odds POST test (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          CN='pw151ou1009202604010220260905Z/B2'
+
+          echo '--- POST form CNAME ---' >> "$OUT"
+          curl -s -L --max-time 30 -A "$UA" -X POST --data-urlencode "CNAME=$CN" 'https://www.jra.go.jp/JRADB/accessO.html' -o /tmp/op.html -w 'post http=%{http_code} size=%{size_download}\n' >> "$OUT"
+          iconv -f SHIFT_JIS -t UTF-8 /tmp/op.html > /tmp/op.txt 2>/dev/null || cp /tmp/op.html /tmp/op.txt
+          grep -oE '<title>[^<]*</title>' /tmp/op.txt | head -1 >> "$OUT" || true
+          grep -c '単勝' /tmp/op.txt >> "$OUT" || true
+          base64 -w 76 /tmp/op.html > probe/results/sample-o-post.b64.txt
+
+          echo '--- GET with lowercase cname param ---' >> "$OUT"
+          curl -s -L --max-time 30 -A "$UA" "https://www.jra.go.jp/JRADB/accessO.html?cname=$CN" -o /tmp/og.html -w 'get-lc http=%{http_code} size=%{size_download}\n' >> "$OUT"
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe13.txt probe/results/sample-o-post.b64.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe13 results [skip ci]'
+          git push
