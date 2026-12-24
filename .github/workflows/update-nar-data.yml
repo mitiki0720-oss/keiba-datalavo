@@ -1,0 +1,44 @@
+name: update-nar-data
+
+# 地方競馬（NAR）公式CSVから当日データJSONを生成して commit する。
+# スケジュールはUTC表記。JST 07:00〜24:30 の30分間隔に相当する：
+#   UTC 22:00/22:30/23:00/23:30 = JST 07:00/07:30/08:00/08:30
+#   UTC 00:00〜15:30（30分毎）  = JST 09:00〜24:30
+# 公式CSVの当日ファイルは約2分更新だが、取得頻度上限（2分に1回）に対し
+# こちらは30分間隔であり十分に余裕がある。
+on:
+  schedule:
+    - cron: '0,30 0-15,22,23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-nar-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate today data from NAR official CSV
+        run: node scripts/update-nar-data.mjs
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/keiba/today.generated.json
+          if git diff --cached --quiet; then
+            echo 'no changes'
+          else
+            git commit -m 'Update NAR today data'
+            git push
+          fi
