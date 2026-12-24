@@ -1,0 +1,169 @@
+fetch-probe8 JS + embedded CNAME hunt (GitHub Actions)
+jst=2026-12-24 13:13:32
+===== pc D page scripts =====
+pcD 200 58876
+src="//web-cache.stream.ne.jp/web/jra/onetag2020/eqOnetag.js"
+src="//web-cache.stream.ne.jp/web/jra/onetag2020/js/eqLivePopup.js"
+src="//web-cache.stream.ne.jp/web/jra/onetag2020/jstUtil.js"
+src="/JRADB/common_d/js/anchor_scroll.js?version=2021"
+src="/JRADB/common_d/js/bread_crumbs.js?version=2021"
+src="/JRADB/common_d/js/component_d.js?version=2024"
+src="/JRADB/common_d/js/jquery-3.5.1.min.js"
+src="/JRADB/common_d/js/jquery.cookie.js?version=2021"
+src="/JRADB/common_d/js/jquery.easing.min.js"
+src="/JRADB/common_d/js/jquery.matchHeight.js?version=2021"
+src="/JRADB/common_d/js/jquery.rcrumbs.js?version=2021"
+src="/JRADB/common_d/js/kaisai_info.js?version=202104"
+src="/JRADB/common_d/pagetop/js/page_top.js?version=2021"
+src="/JRADB/js/common2.js"
+src="/JRADB/js/doActionN.js"
+src="/JRADB/js/past_race_coloring.js?version=202512"
+src="/common_r/footer/js/page_top.js?version=202500"
+src="/common_r/header/js/header_r.js?version=202604"
+--- fetch JRADB/local JS and grep cname ---
+js https://web-cache.stream.ne.jp/web/jra/onetag2020/eqOnetag.js 200 16206
+js https://web-cache.stream.ne.jp/web/jra/onetag2020/js/eqLivePopup.js 200 601
+js https://web-cache.stream.ne.jp/web/jra/onetag2020/jstUtil.js 200 30457
+js https://www.jra.go.jp/JRADB/common_d/js/anchor_scroll.js?version=2021 200 1116
+js https://www.jra.go.jp/JRADB/common_d/js/bread_crumbs.js?version=2021 200 528
+js https://www.jra.go.jp/JRADB/common_d/js/component_d.js?version=2024 200 10021
+js https://www.jra.go.jp/JRADB/common_d/js/jquery-3.5.1.min.js 200 89476
+js https://www.jra.go.jp/JRADB/common_d/js/jquery.cookie.js?version=2021 200 3493
+js https://www.jra.go.jp/JRADB/common_d/js/jquery.easing.min.js 200 2320
+js https://www.jra.go.jp/JRADB/common_d/js/jquery.matchHeight.js?version=2021 200 11776
+js https://www.jra.go.jp/JRADB/common_d/js/jquery.rcrumbs.js?version=2021 200 10461
+js https://www.jra.go.jp/JRADB/common_d/js/kaisai_info.js?version=202104 200 15467
+js https://www.jra.go.jp/JRADB/common_d/pagetop/js/page_top.js?version=2021 200 4793
+js https://www.jra.go.jp/JRADB/js/common2.js 200 6851
+js https://www.jra.go.jp/JRADB/js/doActionN.js 200 203
+js https://www.jra.go.jp/JRADB/js/past_race_coloring.js?version=202512 200 1037
+js https://www.jra.go.jp/common_r/footer/js/page_top.js?version=202500 200 855
+js https://www.jra.go.jp/common_r/header/js/header_r.js?version=202604 200 27948
+===== G1 pages =====
+page https://www.jra.go.jp/keiba/g1/arima/data.html 200 71274
+pw01dli00/F3
+pw01hli00/03
+pw01ide01/4F
+pw01skl00999999/B3
+pw01sli00/AF
+page https://www.jra.go.jp/keiba/g1/arima/horse.html 200 77733
+CNAME=pw01dud102021100651/1A
+CNAME=pw01dud102021103272/B6
+CNAME=pw01dud102021105143/A6
+CNAME=pw01dud102021105369/DA
+CNAME=pw01dud102021105898/8C
+CNAME=pw01dud102022105102/7F
+CNAME=pw01dud102022105519/78
+CNAME=pw01dud102023102979/5B
+CNAME=pw01dud102023107089/5D
+CNAME=sj01ude102021100651/8F
+CNAME=sj01ude102021103272/2B
+CNAME=sj01ude102021105143/1B
+CNAME=sj01ude102021105369/4F
+CNAME=sj01ude102021105898/01
+CNAME=sj01ude102022105102/F4
+CNAME=sj01ude102022105519/ED
+CNAME=sj01ude102023102979/D0
+CNAME=sj01ude102023107089/D2
+pw01dli00/F3
+pw01dud102021100651/1A
+pw01dud102021103272/B6
+pw01dud102021105143/A6
+pw01dud102021105369/DA
+pw01dud102021105898/8C
+pw01dud102022105102/7F
+pw01dud102022105519/78
+pw01dud102023102979/5B
+pw01dud102023107089/5D
+pw01hli00/03
+pw01ide01/4F
+pw01skl00999999/B3
+pw01sli00/AF
+sj01ude102021100651/8F
+sj01ude102021103272/2B
+sj01ude102021105143/1B
+sj01ude102021105369/4F
+sj01ude102021105898/01
+sj01ude102022105102/F4
+page https://www.jra.go.jp/keiba/g1/hopeful/data.html 200 70999
+pw01dli00/F3
+pw01hli00/03
+pw01ide01/4F
+pw01skl00999999/B3
+pw01sli00/AF
+page https://www.jra.go.jp/keiba/g1/hopeful/horse.html 200 76750
+CNAME=pw01dud102024104321/B7
+CNAME=pw01dud102024104698/DF
+CNAME=pw01dud102024105444/50
+CNAME=pw01dud102024105780/57
+CNAME=pw01dud102024106264/FD
+CNAME=pw01dud102024106399/9D
+CNAME=pw01dud102024106438/FB
+CNAME=pw01dud102024106455/C2
+CNAME=pw01dud102024106496/75
+CNAME=pw01dud102024107009/69
+CNAME=sj01ude102024104321/2C
+CNAME=sj01ude102024104698/54
+CNAME=sj01ude102024105444/C5
+CNAME=sj01ude102024105780/CC
+CNAME=sj01ude102024106264/72
+CNAME=sj01ude102024106399/12
+CNAME=sj01ude102024106438/70
+CNAME=sj01ude102024106455/37
+CNAME=sj01ude102024106496/EA
+CNAME=sj01ude102024107009/DE
+pw01dli00/F3
+pw01dud102024104321/B7
+pw01dud102024104698/DF
+pw01dud102024105444/50
+pw01dud102024105780/57
+pw01dud102024106264/FD
+pw01dud102024106399/9D
+pw01dud102024106438/FB
+pw01dud102024106455/C2
+pw01dud102024106496/75
+pw01dud102024107009/69
+pw01hli00/03
+pw01ide01/4F
+pw01skl00999999/B3
+pw01sli00/AF
+sj01ude102024104321/2C
+sj01ude102024104698/54
+sj01ude102024105444/C5
+sj01ude102024105780/CC
+sj01ude102024106264/72
+===== seiseki index =====
+seiseki 200 64114
+href="#seiseki_pdf"
+href="/datafile/seiseki/"
+href="/datafile/seiseki/laptime/2026.html"
+href="/datafile/seiseki/laptime/mikata.html"
+href="/datafile/seiseki/replay/2026/g1.html"
+href="/datafile/seiseki/replay/2026/jyusyo.html"
+href="/datafile/seiseki/replay/g1.html"
+href="/datafile/seiseki/replay/index.html"
+href="/datafile/seiseki/replay/jyusyo.html"
+href="/datafile/seiseki/report/2017.html"
+href="/datafile/seiseki/report/2018.html"
+href="/datafile/seiseki/report/2019.html"
+href="/datafile/seiseki/report/2020.html"
+href="/datafile/seiseki/report/2021.html"
+href="/datafile/seiseki/report/2022.html"
+href="/datafile/seiseki/report/2023.html"
+href="/datafile/seiseki/report/2024.html"
+href="/datafile/seiseki/report/2025.html"
+href="/datafile/seiseki/report/2026.html"
+href="/datafile/seiseki/report/mikata4.html"
+href="/datafile/seiseki/summer/2012.html"
+href="/datafile/seiseki/summer/2013.html"
+href="/datafile/seiseki/summer/2014.html"
+href="/datafile/seiseki/summer/2015.html"
+href="/datafile/seiseki/summer/2016.html"
+href="/datafile/seiseki/summer/2017.html"
+href="/datafile/seiseki/summer/2018.html"
+href="/datafile/seiseki/summer/2019.html"
+href="/datafile/seiseki/summer/2020.html"
+href="/datafile/seiseki/summer/2021.html"
+===== sp top =====
+sptop 200 106680
+done
