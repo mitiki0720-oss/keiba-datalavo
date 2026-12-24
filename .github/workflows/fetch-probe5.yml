@@ -1,0 +1,75 @@
+name: fetch-probe5
+
+# 工程3検証用プローブ第2弾：既知の有効CNAME（出馬表）を起点に、
+# ページ内リンク（オッズ・結果・他レース）とCNAME構造を実測する。
+# 結果は probe/results/probe5.txt に自動commitされる（使い終わったら削除する）。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe5
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe from known working CNAME
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe5.txt
+          : > "$OUT"
+          echo "fetch-probe5 from known CNAME (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          fetch() { curl -s -L --max-time 30 -A "$UA" "$1" -o "$2" -w '%{http_code} %{size_download}'; }
+
+          KNOWN='https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00'
+          echo "known_accessD $(fetch "$KNOWN" /tmp/d.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/d.html | head -1 >> "$OUT" || true
+          echo '--- all hrefs in accessD page (unique, first 120) ---' >> "$OUT"
+          grep -oE 'href="[^"]*"' /tmp/d.html | sort -u | head -120 >> "$OUT" || true
+          echo '--- CNAME strings in accessD page ---' >> "$OUT"
+          grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/d.html | sort -u | head -60 >> "$OUT" || true
+
+          # 最初の accessO リンクを辿る
+          OREL=$(grep -oE '[^"]*accessO\.html\?CNAME=[^"]*' /tmp/d.html | head -1)
+          echo "first_accessO=${OREL}" >> "$OUT"
+          if [ -n "$OREL" ]; then
+            case "$OREL" in http*) OURL="$OREL" ;; /*) OURL="https://www.jra.go.jp${OREL}" ;; *) OURL="https://www.jra.go.jp/JRADB/${OREL}" ;; esac
+            echo "accessO_follow $(fetch "$OURL" /tmp/o.html) url=${OURL}" >> "$OUT"
+            grep -oE '<title>[^<]*</title>' /tmp/o.html | head -1 >> "$OUT" || true
+            echo '--- CNAME strings in accessO page ---' >> "$OUT"
+            grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/o.html | sort -u | head -60 >> "$OUT" || true
+          fi
+
+          # bare JRADB entrances
+          echo '--- bare entrances ---' >> "$OUT"
+          echo "accessD_bare $(fetch 'https://www.jra.go.jp/JRADB/accessD.html' /tmp/b1.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/b1.html | head -1 >> "$OUT" || true
+          grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/b1.html | sort -u | head -20 >> "$OUT" || true
+          echo "jradb_top $(fetch 'https://www.jra.go.jp/JRADB/' /tmp/b2.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/b2.html | head -1 >> "$OUT" || true
+
+          # program ページの JS を調べる（リンク生成がJS側にある可能性）
+          echo '--- program page scripts ---' >> "$OUT"
+          grep -oE 'src="[^"]+\.js[^"]*"' /tmp/prog.html | sort -u | head -30 >> "$OUT" || true
+          echo "program $(fetch 'https://www.jra.go.jp/keiba/program/' /tmp/prog.html)" >> "$OUT"
+          echo 'inline CNAME/access mentions in program:' >> "$OUT"
+          grep -oE '(access[A-Z]\.html|CNAME=[A-Za-z0-9/]+)' /tmp/prog.html | sort -u | head -30 >> "$OUT" || true
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe5.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe5 results [skip ci]'
+          git push
