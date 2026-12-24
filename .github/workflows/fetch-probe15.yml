@@ -1,0 +1,47 @@
+name: fetch-probe15
+
+# 工程3検証用プローブ第12弾：人気順（op）オッズページのサンプル取得。
+# 結果は probe/results/sample-op-*.b64.txt に自動commitされる。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe15
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch popularity-order odds pages
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe15.txt
+          : > "$OUT"
+          echo "fetch-probe15 op odds samples (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          post() {
+            curl -s -L --max-time 30 -A "$UA" -X POST --data-urlencode "CNAME=$2" 'https://www.jra.go.jp/JRADB/accessO.html' -o "/tmp/$1.html" -w "$1 http=%{http_code} size=%{size_download}\n" >> "$OUT"
+            iconv -f SHIFT_JIS -t UTF-8 "/tmp/$1.html" > "/tmp/$1.txt" 2>/dev/null || cp "/tmp/$1.html" "/tmp/$1.txt"
+            grep -oE '<title>[^<]*</title>' "/tmp/$1.txt" | head -1 >> "$OUT" || true
+            base64 -w 76 "/tmp/$1.html" > "probe/results/sample-op-$1.b64.txt"
+          }
+          post tanpuku 'pw151op1009202604010220260905Z/D4'
+          post tierce 'pw158op1009202604010220260905Z/70'
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/
+          git diff --cached --quiet || git commit -m 'fetch-probe15 results [skip ci]'
+          git push
