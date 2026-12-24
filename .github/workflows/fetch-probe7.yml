@@ -1,0 +1,68 @@
+name: fetch-probe7
+
+# 工程3検証用プローブ第4弾：チェックコードが実際に検証されるかを試し、
+# 兄弟CNAMEを大量収集してチェックコード解析の材料にする。
+# 結果は probe/results/probe7.txt と probe/results/cnames.txt に自動commitされる。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe7
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe checksum behavior and harvest CNAMEs
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe7.txt
+          : > "$OUT"
+          echo "fetch-probe7 checksum behavior + harvest (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          fetch() { curl -s -L --max-time 30 -A "$UA" "$1" -o "$2" -w '%{http_code} %{size_download}'; }
+          BASE='sw01sde1009202604010220260905'
+
+          echo '--- wrong-check tests on accessS (sp) ---' >> "$OUT"
+          for CK in FD 00 FF 48; do
+            echo "check_${CK} $(fetch "https://sp.jra.jp/JRADB/accessS.html?CNAME=${BASE}/${CK}" /tmp/t.html)" >> "$OUT"
+            grep -oE '<title>[^<]*</title>' /tmp/t.html | head -1 >> "$OUT" || true
+          done
+          echo '--- no-check / truncated tests ---' >> "$OUT"
+          echo "no_slash $(fetch "https://sp.jra.jp/JRADB/accessS.html?CNAME=${BASE}" /tmp/t.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/t.html | head -1 >> "$OUT" || true
+          echo "slash_only $(fetch "https://sp.jra.jp/JRADB/accessS.html?CNAME=${BASE}/" /tmp/t.html)" >> "$OUT"
+          grep -oE '<title>[^<]*</title>' /tmp/t.html | head -1 >> "$OUT" || true
+
+          echo '--- harvest sibling CNAMEs from several S pages ---' >> "$OUT"
+          : > probe/results/cnames.txt
+          for C in 'sw01sde1009202604010220260905/FD' 'sw01sde1006202604010220260905/1F' 'sw01sde1001202602050220260905/17' 'sw01sde1009202604020220260906/2D'; do
+            echo "seed ${C} $(fetch "https://sp.jra.jp/JRADB/accessS.html?CNAME=${C}" /tmp/h.html)" >> "$OUT"
+            grep -oE 'CNAME=[A-Za-z0-9/]+' /tmp/h.html | sed 's/CNAME=//' >> probe/results/cnames.txt || true
+          done
+          sort -u probe/results/cnames.txt -o probe/results/cnames.txt
+          echo "harvested_unique_cnames=$(wc -l < probe/results/cnames.txt)" >> "$OUT"
+
+          echo '--- pc D page raw pw01 strings ---' >> "$OUT"
+          grep -oE 'pw01[A-Za-z0-9/]+' /tmp/d.html | sort -u | head -40 >> "$OUT" || true
+          echo "pcD $(fetch 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00' /tmp/d.html)" >> "$OUT"
+          echo '--- pc D page hidden inputs ---' >> "$OUT"
+          grep -oE '<input[^>]*>' /tmp/d.html | head -20 >> "$OUT" || true
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe7.txt probe/results/cnames.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe7 results [skip ci]'
+          git push
