@@ -1,0 +1,67 @@
+name: fetch-probe
+
+on:
+  push:
+    paths:
+      - 'probe/run.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe fetch targets
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/latest.txt
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+          {
+            echo "fetch-probe (GitHub Actions / ubuntu-latest)"
+            date -u '+utc=%Y-%m-%dT%H:%M:%SZ'
+            TZ=Asia/Tokyo date '+jst=%Y-%m-%d %H:%M:%S'
+          } > "$OUT"
+          probe() {
+            name="$1"; url="$2"
+            body=$(mktemp)
+            meta=$(curl -sL -o "$body" -w '%{http_code} %{size_download} %{time_total}' -A "$UA" --max-time 45 "$url" || echo 'CURL_FAIL 0 0')
+            code=$(echo "$meta" | awk '{print $1}')
+            size=$(echo "$meta" | awk '{print $2}')
+            note=''
+            if grep -qi 'Access Denied' "$body" 2>/dev/null; then note='note=akamai_access_denied'; fi
+            if file "$body" | grep -qi 'Zip archive'; then note='note=zip'; fi
+            echo "$name http=$code bytes=$size $note url=$url" >> "$OUT"
+            rm -f "$body"
+            sleep 2
+          }
+          probe jra_top        'https://www.jra.go.jp/'
+          probe jra_keiba      'https://www.jra.go.jp/keiba/'
+          probe jra_sp         'https://sp.jra.jp/'
+          probe jra_app        'https://app.jra.jp/'
+          probe jra_jradb      'https://www.jra.go.jp/JRADB/'
+          probe nar_top        'https://www.keiba.go.jp/'
+          probe nar_csv_race   'https://www.keiba.go.jp/KeibaWeb/DataDownload/RaceDataDownload?type=daily'
+          probe nar_csv_odds   'https://www.keiba.go.jp/KeibaWeb/DataDownload/OddsDataDownload?type=daily'
+          probe netkeiba_top   'https://www.netkeiba.com/'
+          probe netkeiba_race  'https://race.netkeiba.com/top/'
+          probe yahoo_keiba    'https://keiba.yahoo.co.jp/'
+          probe oddspark_top   'https://www.oddspark.com/'
+          cat "$OUT"
+          { echo '## fetch-probe results'; echo '```'; cat "$OUT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit probe results
+        continue-on-error: true
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/latest.txt
+          git commit -m 'fetch-probe results [skip ci]' || echo 'no changes'
+          git push
