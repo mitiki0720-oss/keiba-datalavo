@@ -1,0 +1,13 @@
+fetch-probe14 per-bet-type odds (GitHub Actions)
+jst=2026-12-24 13:39:54
+umaren http=200 size=75098
+<title>馬連オッズ（馬番順）　JRA</title>
+wide http=200 size=75704
+<title>ワイドオッズ（馬番順）　JRA</title>
+umatan http=200 size=76476
+<title>馬単オッズ（馬番順）　JRA</title>
+trio http=200 size=78123
+<title>3連複オッズ（馬番順）　JRA</title>
+tierce http=200 size=105518
+<title>3連単オッズ（馬番順）　JRA</title>
+done
