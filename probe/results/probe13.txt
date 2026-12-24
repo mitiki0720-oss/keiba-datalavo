@@ -1,0 +1,9 @@
+fetch-probe13 odds POST test (GitHub Actions)
+jst=2026-12-24 13:37:06
+--- POST form CNAME ---
+post http=200 size=78254
+<title>単勝・複勝オッズ（馬番順）　JRA</title>
+7
+--- GET with lowercase cname param ---
+get-lc http=200 size=56022
+done
