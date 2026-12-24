@@ -1,0 +1,49 @@
+fetch-probe4 JRA CNAME enumeration + odds derivation (GitHub Actions)
+jst=2026-12-24 12:59:21
+--- thisweek PC ---
+thisweek_pc 200 66019
+jradb/access hrefs in thisweek:
+keiba links sample:
+href="/keiba/"
+href="/keiba/5dai/"
+href="/keiba/baba/"
+href="/keiba/calendar/"
+href="/keiba/g1/arima.html"
+href="/keiba/g1/arima/data.html"
+href="/keiba/g1/arima/event.html"
+href="/keiba/g1/arima/horse.html"
+href="/keiba/g1/arima/movie.html"
+href="/keiba/g1/arima/playback.html"
+href="/keiba/g1/arima/seven.html"
+href="/keiba/g1/arima/wallpaper.html"
+href="/keiba/g1/arima/weight.html"
+href="/keiba/g1/daishogai.html"
+href="/keiba/g1/daishogai/data.html"
+href="/keiba/g1/daishogai/horse.html"
+href="/keiba/g1/daishogai/movie.html"
+href="/keiba/g1/hopeful.html"
+href="/keiba/g1/hopeful/data.html"
+href="/keiba/g1/hopeful/horse.html"
+href="/keiba/g1/hopeful/movie.html"
+href="/keiba/g1/hopeful/weight.html"
+href="/keiba/g1/xxxx/syutsuba.html"
+href="/keiba/overseas/"
+href="/keiba/program/"
+href="/keiba/race/114.html"
+href="/keiba/race/114/data.html"
+href="/keiba/race/114/horse.html"
+href="/keiba/race/114/movie.html"
+href="/keiba/race/114/syutsuba.html"
+href="/keiba/rpdf/"
+href="/keiba/rules/"
+href="/keiba/thisweek/"
+href="/keiba/thisweek/index.html"
+href="/keiba/thisweek/jra2yo/index.html"
+href="/keiba/tokubetsu/"
+--- thisweek SP ---
+thisweek_sp 200 66019
+first_accessD_in_thisweek=
+--- race program candidates ---
+cand https://www.jra.go.jp/keiba/program/ 200 72527
+cand https://www.jra.go.jp/keiba/thisweek/race.html 403 56265
+done
