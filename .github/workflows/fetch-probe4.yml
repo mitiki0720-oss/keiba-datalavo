@@ -1,0 +1,78 @@
+name: fetch-probe4
+
+# 工程3検証用プローブ：JRA今週分レースのCNAME列挙方法と、オッズCNAME導出を実測する。
+# 結果は probe/results/probe4.txt に自動commitされる（使い終わったら削除する）。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-probe4
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe JRA CNAME enumeration and odds links
+        run: |
+          mkdir -p probe/results
+          OUT=probe/results/probe4.txt
+          : > "$OUT"
+          echo "fetch-probe4 JRA CNAME enumeration + odds derivation (GitHub Actions)" >> "$OUT"
+          echo "jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" >> "$OUT"
+
+          fetch() { curl -s -L --max-time 30 -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' "$1" -o "$2" -w '%{http_code} %{size_download}'; }
+
+          echo '--- thisweek PC ---' >> "$OUT"
+          echo "thisweek_pc $(fetch 'https://www.jra.go.jp/keiba/thisweek/' /tmp/thisweek.html)" >> "$OUT"
+          echo 'jradb/access hrefs in thisweek:' >> "$OUT"
+          grep -oE 'href="[^"]*(JRADB|access[A-Z])[^"]*"' /tmp/thisweek.html | sort -u | head -60 >> "$OUT" || true
+          echo 'keiba links sample:' >> "$OUT"
+          grep -oE 'href="/keiba/[^"]*"' /tmp/thisweek.html | sort -u | head -40 >> "$OUT" || true
+
+          echo '--- thisweek SP ---' >> "$OUT"
+          echo "thisweek_sp $(fetch 'https://sp.jra.jp/keiba/thisweek/' /tmp/thisweek_sp.html)" >> "$OUT"
+          grep -oE 'href="[^"]*(JRADB|access[A-Z])[^"]*"' /tmp/thisweek_sp.html | sort -u | head -60 >> "$OUT" || true
+
+          # thisweek 内の最初の accessD リンクを辿り、そのページ内のリンク（オッズ等）を抽出
+          DREL=$(grep -oE '[^"]*accessD\.html\?CNAME=[^"]*' /tmp/thisweek.html | head -1)
+          echo "first_accessD_in_thisweek=${DREL}" >> "$OUT"
+          if [ -n "$DREL" ]; then
+            case "$DREL" in http*) DURL="$DREL" ;; /*) DURL="https://www.jra.go.jp${DREL}" ;; *) DURL="https://www.jra.go.jp/${DREL}" ;; esac
+            echo "accessD_follow $(fetch "$DURL" /tmp/dpage.html) url=${DURL}" >> "$OUT"
+            grep -oE '<title>[^<]*</title>' /tmp/dpage.html | head -1 >> "$OUT" || true
+            echo 'links inside accessD page:' >> "$OUT"
+            grep -oE 'href="[^"]*access[A-Z]\.html\?CNAME=[^"]*"' /tmp/dpage.html | sort -u | head -80 >> "$OUT" || true
+            # ページ内 accessO リンクを辿る
+            OREL=$(grep -oE '[^"]*accessO\.html\?CNAME=[^"]*' /tmp/dpage.html | head -1)
+            echo "first_accessO_in_D=${OREL}" >> "$OUT"
+            if [ -n "$OREL" ]; then
+              case "$OREL" in http*) OURL="$OREL" ;; /*) OURL="https://www.jra.go.jp${OREL}" ;; *) OURL="https://www.jra.go.jp/JRADB/${OREL}" ;; esac
+              echo "accessO_follow $(fetch "$OURL" /tmp/opage.html) url=${OURL}" >> "$OUT"
+              grep -oE '<title>[^<]*</title>' /tmp/opage.html | head -1 >> "$OUT" || true
+            fi
+          fi
+
+          # 開催日程ページ（今週の開催一覧の別入口）も試す
+          echo '--- race program candidates ---' >> "$OUT"
+          for U in 'https://www.jra.go.jp/keiba/program/' 'https://www.jra.go.jp/keiba/thisweek/race.html'; do
+            F=/tmp/cand_$(echo "$U" | md5sum | cut -c1-6).html
+            echo "cand ${U} $(fetch "$U" "$F")" >> "$OUT"
+            grep -oE 'href="[^"]*access[A-Z]\.html\?CNAME=[^"]*"' "$F" | sort -u | head -20 >> "$OUT" || true
+          done
+          echo 'done' >> "$OUT"
+          cat "$OUT"
+
+      - name: Commit probe results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add probe/results/probe4.txt
+          git diff --cached --quiet || git commit -m 'fetch-probe4 results [skip ci]'
+          git push
