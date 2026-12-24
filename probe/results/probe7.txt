@@ -1,0 +1,29 @@
+fetch-probe7 checksum behavior + harvest (GitHub Actions)
+jst=2026-12-24 13:08:50
+--- wrong-check tests on accessS (sp) ---
+check_FD 200 70608
+check_00 200 57389
+<title>JRA</title>
+check_FF 200 57389
+<title>JRA</title>
+check_48 200 57389
+<title>JRA</title>
+--- no-check / truncated tests ---
+no_slash 200 57389
+<title>JRA</title>
+slash_only 200 57389
+<title>JRA</title>
+--- harvest sibling CNAMEs from several S pages ---
+seed sw01sde1009202604010220260905/FD 200 70608
+seed sw01sde1006202604010220260905/1F 200 79695
+seed sw01sde1001202602050220260905/17 200 75629
+seed sw01sde1009202604020220260906/2D 200 79983
+harvested_unique_cnames=98
+--- pc D page raw pw01 strings ---
+pcD 200 58876
+--- pc D page hidden inputs ---
+<input type="hidden" value="013573258035501089784:4kcjqh-n9f8" name="cx">
+<input type="hidden" value="UTF-8" name="ie">
+<input type="hidden" id="cname" name="cname" >
+<input type="hidden" id="cnameprt" name="cname" >
+done
