@@ -391,10 +391,11 @@ async function findMeeting(venueCode, dateStr, yyyymmdd, year, state) {
     if (html && pageKind(html) === 'ok') return { kai: c[0], day: c[1] };
     await sleep(60);
   }
-  // フォールバック全スキャンは土日（と初回シード時）のみ。
-  // 平日の無開催日に大量リクエストを送らないため。
+  // フォールバック全スキャンは土日のみ。
+  // 平日の無開催日に大量リクエストを送らないため（初回シードは土曜朝の自動実行で行われる）。
+  // 年末等の平日開催は、前回開催からの候補（翌日・次回）で拾う。
   const jstDow = new Date(`${dateStr}T12:00:00+09:00`).toLocaleString('en-US', { timeZone: 'Asia/Tokyo', weekday: 'short' });
-  if (!(jstDow === 'Sat' || jstDow === 'Sun' || !last)) {
+  if (!(jstDow === 'Sat' || jstDow === 'Sun')) {
     return null;
   }
   for (let kai = 1; kai <= 6; kai++) {
@@ -439,6 +440,9 @@ async function main() {
     }
   }
   if (Object.keys(meetings).length === 0) {
+    // 状態ファイルは開催なしの日も必ず書く（ワークフローの git add 対象を常に実在させる）
+    await mkdir(DATA_DIR, { recursive: true });
+    await writeFile(STATE_PATH, JSON.stringify(state, null, 1));
     console.log('[jra] no JRA meetings today; nothing to do');
     return;
   }
