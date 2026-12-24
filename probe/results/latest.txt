@@ -1,0 +1,15 @@
+fetch-probe (GitHub Actions / ubuntu-latest)
+utc=2026-12-24T03:09:05Z
+jst=2026-12-24 12:09:05
+jra_top http=200 bytes=98891  url=https://www.jra.go.jp/
+jra_keiba http=200 bytes=62907  url=https://www.jra.go.jp/keiba/
+jra_sp http=200 bytes=106669  url=https://sp.jra.jp/
+jra_app http=200 bytes=0  url=https://app.jra.jp/
+jra_jradb http=403 bytes=56265  url=https://www.jra.go.jp/JRADB/
+nar_top http=200 bytes=38471  url=https://www.keiba.go.jp/
+nar_csv_race http=200 bytes=44635 note=zip url=https://www.keiba.go.jp/KeibaWeb/DataDownload/RaceDataDownload?type=daily
+nar_csv_odds http=200 bytes=288893 note=zip url=https://www.keiba.go.jp/KeibaWeb/DataDownload/OddsDataDownload?type=daily
+netkeiba_top http=200 bytes=67729  url=https://www.netkeiba.com/
+netkeiba_race http=200 bytes=63306  url=https://race.netkeiba.com/top/
+yahoo_keiba http=000 bytes=0  url=https://keiba.yahoo.co.jp/
+oddspark_top http=403 bytes=370 note=akamai_access_denied url=https://www.oddspark.com/
