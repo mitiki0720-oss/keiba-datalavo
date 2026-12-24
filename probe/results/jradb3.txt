@@ -1,0 +1,10 @@
+fetch-probe3 known-CNAME direct + netkeiba (GitHub Actions)
+jst=2026-12-24 12:14:24
+jradb_accessD_pc http_bytes=200 58876  title=<title>出馬表　JRA</title> url=https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde1008202604080320261024/00
+jradb_accessS_sp http_bytes=200 70608  title=<title>レース結果</title> url=https://sp.jra.jp/JRADB/accessS.html?CNAME=sw01sde1009202604010220260905/FD
+jradb_accessO_pc http_bytes=200 56022  title=<title>パラメータエラー　JRA</title> url=https://www.jra.go.jp/JRADB/accessO.html?CNAME=pw151ou1005202605081120261129Z/65
+deep https://www.jra.go.jp/keiba/thisweek/ bytes=66019 jradb_mentions=13
+deep https://www.jra.go.jp/keiba/ bytes=62907 jradb_mentions=22
+netkeiba_list bytes=45699
+netkeiba_first_race_id=
+done
