@@ -5,15 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KURARI DATA LAVO｜HORSE RACING EDITION</title>
 <meta name="description" content="中央競馬（JRA）・地方競馬（NAR）・ばんえいのレースデータ、予想、結果レビュー。">
+<meta name="theme-color" content="#17352b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
+<div class="bg-art" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
 <header class="site-header">
   <div class="header-inner">
-    <div class="brand-block">
-      <span class="kicker">RACE DATA &amp; ANALYSIS</span>
-      <h1 class="site-title">KURARI DATA LAVO</h1>
-      <p class="subline">HORSE RACING EDITION｜中央・地方・ばんえいのデータを読む</p>
+    <a class="brand" href="#dashboard-page" aria-label="KURARI DATA LAVO">
+      <span class="orb" aria-hidden="true"></span>
+      <span class="brand-text">
+        <span class="brand-title">KURARI DATA LAVO</span>
+        <span class="brand-sub">HORSE RACING EDITION</span>
+      </span>
+    </a>
+    <div class="clock" aria-label="現在の日本時間">
+      <span class="clock-label">LIVE JST</span>
+      <span class="clock-date" id="clock-date">――</span>
+      <span class="clock-time" id="clock-time">--:--:--</span>
     </div>
     <nav class="site-nav" aria-label="Primary">
       <a href="#dashboard-page" data-nav="dashboard-page">Dashboard</a>
@@ -25,49 +38,87 @@
 </header>
 
 <main class="page-shell">
+
+  <!-- ============ Dashboard ============ -->
   <section id="dashboard-page" class="page" data-page>
-    <div class="page-head">
-      <h2>Dashboard</h2>
-      <p class="meta-line" id="dashboard-meta">データを読み込んでいます…</p>
+    <div class="hero">
+      <div class="hero-text">
+        <span class="eyebrow"><i></i>TODAY'S HORSE RACE DATA</span>
+        <h2 class="hero-title">今日の競馬を、<br>ひと目で。</h2>
+        <p class="hero-lead">中央・地方・ばんえい。今日の開催場とレース数をまとめて、出走表から予想・結果の振り返りまでひとつの場所で確認できます。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#races-page">Today's Races</a>
+          <a class="btn" href="#prediction-page">Prediction</a>
+        </div>
+        <p class="meta-line" id="dashboard-meta">データを読み込んでいます…</p>
+      </div>
+      <!-- イラスト枠: assets/img/hero-dashboard.png を置くと表示されます -->
+      <div class="art-slot" data-art>
+        <img src="assets/img/hero-dashboard.png" alt="" onload="this.parentNode.classList.add('loaded')" onerror="this.remove()">
+        <span class="art-label">ILLUSTRATION<small>assets/img/hero-dashboard.png</small></span>
+      </div>
     </div>
     <div id="dashboard-content"></div>
   </section>
 
+  <!-- ============ Today ============ -->
   <section id="races-page" class="page" data-page hidden>
-    <div class="page-head">
-      <h2>Today</h2>
-      <p class="meta-line" id="today-meta">データを読み込んでいます…</p>
-    </div>
-    <div class="picker-row">
-      <label>開催場
-        <select id="venue-select" aria-label="開催場"></select>
-      </label>
-      <label>レース
-        <select id="race-select" aria-label="レース"></select>
-      </label>
+    <div class="hero hero-slim">
+      <div class="hero-text">
+        <span class="eyebrow"><i></i>RACES PAGE</span>
+        <h2 class="hero-title">今日のレース</h2>
+        <p class="hero-lead">開催場とレースを選ぶと、出走表がそのまま表示されます。</p>
+        <p class="meta-line" id="today-meta">データを読み込んでいます…</p>
+      </div>
+      <!-- イラスト枠: assets/img/hero-races.png -->
+      <div class="art-slot" data-art>
+        <img src="assets/img/hero-races.png" alt="" onload="this.parentNode.classList.add('loaded')" onerror="this.remove()">
+        <span class="art-label">ILLUSTRATION<small>assets/img/hero-races.png</small></span>
+      </div>
     </div>
     <div id="today-content"></div>
   </section>
 
+  <!-- ============ Prediction ============ -->
   <section id="prediction-page" class="page" data-page hidden>
-    <div class="page-head">
-      <h2>Prediction</h2>
-      <p class="meta-line" id="prediction-meta"></p>
+    <div class="hero hero-slim">
+      <div class="hero-text">
+        <span class="eyebrow"><i></i>PREDICTION</span>
+        <h2 class="hero-title">予想</h2>
+        <p class="hero-lead">保存した予想を、日付と区分で絞り込んで見られます。買い目は券種・組み合わせ・本線／穴の区分つきで、原文はひらいて確認できます。</p>
+        <p class="meta-line" id="prediction-meta"></p>
+      </div>
+      <!-- イラスト枠: assets/img/hero-prediction.png -->
+      <div class="art-slot" data-art>
+        <img src="assets/img/hero-prediction.png" alt="" onload="this.parentNode.classList.add('loaded')" onerror="this.remove()">
+        <span class="art-label">ILLUSTRATION<small>assets/img/hero-prediction.png</small></span>
+      </div>
     </div>
     <div id="prediction-content"></div>
   </section>
 
+  <!-- ============ Review ============ -->
   <section id="review-page" class="page" data-page hidden>
-    <div class="page-head">
-      <h2>Review</h2>
-      <p class="meta-line" id="review-meta">データを読み込んでいます…</p>
+    <div class="hero hero-slim">
+      <div class="hero-text">
+        <span class="eyebrow"><i></i>REVIEW</span>
+        <h2 class="hero-title">結果レビュー</h2>
+        <p class="hero-lead">正式な予想の精算と、確定したレースの着順・払戻を振り返ります。</p>
+        <p class="meta-line" id="review-meta">データを読み込んでいます…</p>
+      </div>
+      <!-- イラスト枠: assets/img/hero-review.png -->
+      <div class="art-slot" data-art>
+        <img src="assets/img/hero-review.png" alt="" onload="this.parentNode.classList.add('loaded')" onerror="this.remove()">
+        <span class="art-label">ILLUSTRATION<small>assets/img/hero-review.png</small></span>
+      </div>
     </div>
     <div id="review-content"></div>
   </section>
+
 </main>
 
 <footer class="site-footer">
-  <p>KURARI DATA LAVO｜HORSE RACING EDITION</p>
+  <p><span class="orb orb-sm" aria-hidden="true"></span>KURARI DATA LAVO｜HORSE RACING EDITION</p>
 </footer>
 
 <script src="assets/app.js"></script>
