@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'n
 import { inflateRawSync } from 'node:zlib';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { carryOverJra } from './lib/carry-over-jra.mjs';
 
 const RACE_URL = 'https://www.keiba.go.jp/KeibaWeb/DataDownload/RaceDataDownload?type=daily';
 const ODDS_URL = 'https://www.keiba.go.jp/KeibaWeb/DataDownload/OddsDataDownload?type=daily';
@@ -406,7 +407,11 @@ async function main() {
     };
   }
 
-  const json = buildJson(texts);
+  let json = buildJson(texts);
+  // 中央(JRA)の開催場は別ワークフローが書き込む。上書きで消さないよう、同日分を引き継ぐ。
+  let existing = null;
+  try { existing = JSON.parse(readFileSync(outPath, 'utf8')); } catch { /* 無ければ引き継ぎなし */ }
+  json = carryOverJra(json, existing);
   mkdirSync(dirname(outPath), { recursive: true });
   // 生成JSONは機械可読専用（HPがfetchして読む）のため、サイズ削減を優先しインデントなしで書く
   writeFileSync(outPath, JSON.stringify(json) + '\n', 'utf8');
