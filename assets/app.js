@@ -19,6 +19,7 @@
     predType: "all", // all | JRA | NAR | BANEI
     predVenue: null, // "sourceType|venueName"
     predRace: null, // raceNo
+    reviewVenue: null, // venueCode
   };
 
   function $(id) { return document.getElementById(id); }
@@ -540,77 +541,77 @@
 
   /* 精算は構造化ticketsを正本にする（原文パースはしない）。
      正式分だけを対象にし、参考分は成績へ混ぜない。 */
-  function settlementHtml() {
-    if (!state.predictionsLoaded) return "";
-    var list = predictionRecords();
-    var resultMap = {};
-    venues().forEach(function (v) {
-      racesOf(v).forEach(function (r) {
-        if (r && r.result) resultMap[(v.venueCode || "") + "-" + r.raceNo] = r.result;
-      });
-    });
-    var formal = list.filter(function (r) { return r && r.predictionScope === "formal"; });
-    var reference = list.filter(function (r) { return r && r.predictionScope !== "formal"; });
-    var lines = "";
-    var settled = 0, hits = 0, pending = 0, invSum = 0, paySum = 0;
-    formal.forEach(function (rec) {
-      var title = esc([rec.venueName, rec.raceNo != null ? rec.raceNo + "R" : ""]
-        .filter(Boolean).join(" "));
-      var result = rec.date === (state.today && state.today.date)
-        ? resultMap[(rec.venueCode || "") + "-" + rec.raceNo] : null;
-      if (!result || !Array.isArray(result.finishOrder) || result.finishOrder.length < 3) {
-        pending++;
-        lines += '<div class="result-item wait"><div class="result-title">' + title +
-          ' <span class="verdict v-wait">結果待ち</span></div></div>';
-        return;
-      }
-      var winCombo = result.finishOrder.slice(0, 3).join("-");
-      var tickets = Array.isArray(rec.tickets) ? rec.tickets : [];
-      var hit = tickets.some(function (t) { return t && t.combination === winCombo; });
-      var payout = 0;
-      if (hit) {
-        var pe = (Array.isArray(result.payouts) ? result.payouts : []).filter(function (p) {
-          return p && p.betType === "３連単" && p.combination === winCombo;
-        })[0];
-        payout = pe ? Number(pe.payout) || 0 : 0;
-      }
-      settled++;
-      if (hit) hits++;
-      invSum += Number(rec.investmentYen) || 0;
-      paySum += payout;
-      var balance = payout - (Number(rec.investmentYen) || 0);
-      lines += '<div class="result-item ' + (hit ? "hit" : "miss") + '"><div class="result-title">' + title +
-        ' <span class="verdict ' + (hit ? "v-hit" : "v-miss") + '">' + (hit ? "的中" : "不的中") + "</span></div>" +
-        '<div class="result-line">3連単 <b>' + esc(winCombo) + "</b></div>" +
-        '<div class="result-line">投資 <b>' + yen(rec.investmentYen) + "</b>／払戻 <b>" + yen(payout) +
-        "</b>／収支 <b class=\"" + (balance > 0 ? "plus" : (balance < 0 ? "minus" : "")) + '">' + signedYen(balance) + "</b></div></div>";
-    });
+  function winPayoutOf(result, combo) {
+    var pe = (Array.isArray(result.payouts) ? result.payouts : []).filter(function (p) {
+      return p && p.betType === "３連単" && p.combination === combo;
+    })[0];
+    return pe ? (Number(pe.payout) || 0) : null;
+  }
 
-    var html = '<div class="section"><div class="section-head">' +
-      '<span class="section-eyebrow">SETTLEMENT</span>' +
-      '<h3 class="section-title">予想の精算（正式分）</h3>' +
-      '<p class="section-note">締切前に保存した正式な予想だけを、買い目の記録をもとに精算しています。</p></div>';
-    if (!formal.length) {
-      html += emptyState("正式予想はまだありません。");
-    } else {
-      if (settled) {
-        var bal = paySum - invSum;
-        html += '<div class="stat-grid five">' +
-          statCard("RACES", settled, "R", "確定分") +
-          statCard("HITS", hits, "R", "的中") +
-          statCard("HIT RATE", (hits / settled * 100).toFixed(1), "%", "的中率") +
-          statCard("RETURN RATE", invSum ? (paySum / invSum * 100).toFixed(1) : "―", invSum ? "%" : "", "回収率（払戻÷投資）") +
-          statCard("BALANCE", signedYen(bal).replace("円", ""), "円", "投資 " + yen(invSum) + "／払戻 " + yen(paySum),
-            bal > 0 ? "plus" : (bal < 0 ? "minus" : "")) +
-          "</div>";
-      }
-      html += '<div class="result-list">' + lines + "</div>";
-      if (pending) html += '<p class="note-line">結果待ち：' + pending + "R</p>";
+  // 1レースぶんの結果。rec=正式予想(なければnull)、result=当日フィードの結果(なければnull)
+  function settleRace(rec, result) {
+    var out = { rec: rec, result: result, status: "none", combo: "", hit: false, invest: 0, payout: 0, balance: 0, winPay: null, hitTickets: [] };
+    var done = !!(result && Array.isArray(result.finishOrder) && result.finishOrder.length >= 3);
+    if (done) {
+      out.combo = result.finishOrder.slice(0, 3).join("-");
+      out.winPay = winPayoutOf(result, out.combo);
     }
-    if (reference.length) {
-      html += '<p class="note-line">参考 ' + reference.length + "件（発走後参考は正式成績に含めません）</p>";
-    }
-    return html + "</div>";
+    if (!rec) { out.status = done ? "result-only" : "none"; return out; }
+    out.invest = Number(rec.investmentYen) || 0;
+    if (!done) { out.status = "wait"; return out; }
+    var tickets = Array.isArray(rec.tickets) ? rec.tickets : [];
+    out.hitTickets = tickets.filter(function (t) { return t && t.combination === out.combo; });
+    out.hit = out.hitTickets.length > 0;
+    out.payout = out.hit ? (out.winPay || 0) : 0;
+    out.balance = out.payout - out.invest;
+    out.status = out.hit ? "hit" : "miss";
+    return out;
+  }
+
+  function reviewModel() {
+    var todayDate = state.today && state.today.date;
+    var formal = predictionRecords().filter(function (r) { return r && r.predictionScope === "formal"; });
+    var reference = predictionRecords().filter(function (r) { return r && r.predictionScope !== "formal"; });
+    var recMap = {};
+    formal.forEach(function (r) { recMap[(r.venueCode || "") + "-" + r.raceNo] = r; });
+    var vm = venues().map(function (v) {
+      var races = racesOf(v).slice().sort(function (a, b) { return (a.raceNo || 0) - (b.raceNo || 0); });
+      var rows = [];
+      var seen = {};
+      races.forEach(function (r) {
+        var key = (v.venueCode || "") + "-" + r.raceNo;
+        seen[key] = true;
+        var rec = recMap[key] || null;
+        if (rec && rec.date !== todayDate) rec = null;
+        var s = settleRace(rec, r.result || null);
+        s.raceNo = r.raceNo; s.name = r.name || (rec && rec.raceName) || ""; s.postTime = r.postTime || (rec && rec.postTime) || "";
+        rows.push(s);
+      });
+      var m = { venue: v, key: v.venueCode || v.venueName, rows: rows, preds: 0, settled: 0, hits: 0, wait: 0, results: 0, planned: 0, inv: 0, pay: 0 };
+      rows.forEach(function (s) {
+        if (s.result && s.status !== "none") m.results++;
+        if (!s.rec) return;
+        m.preds++; m.planned += s.invest;
+        if (s.status === "wait") m.wait++;
+        else { m.settled++; m.inv += s.invest; m.pay += s.payout; if (s.hit) m.hits++; }
+      });
+      return m;
+    });
+    var tot = { preds: 0, settled: 0, hits: 0, wait: 0, results: 0, planned: 0, inv: 0, pay: 0 };
+    vm.forEach(function (m) { Object.keys(tot).forEach(function (k) { tot[k] += m[k]; }); });
+    // 会場に紐づかない正式予想(今日のフィードに無いレース)は「結果待ち」として数える
+    var matched = 0;
+    vm.forEach(function (m) { matched += m.preds; });
+    var orphan = formal.filter(function (r) { return r.date === todayDate; }).length - matched;
+    if (orphan > 0) { tot.preds += orphan; tot.wait += orphan; }
+    return { vm: vm, tot: tot, formalN: formal.length, referenceN: reference.length, orphan: orphan > 0 ? orphan : 0 };
+  }
+
+  function pct(a, b) { return b ? (a / b * 100).toFixed(1) + "%" : "―"; }
+  function balCls(n) { return n > 0 ? "plus" : (n < 0 ? "minus" : ""); }
+  function miniStat(label, value, sub, cls) {
+    return '<div class="mini"><span class="mini-label">' + esc(label) + '</span><span class="mini-value ' + (cls || "") + '">' + esc(value) +
+      '</span><span class="mini-sub">' + esc(sub || "") + "</span></div>";
   }
 
   function renderReview() {
@@ -624,35 +625,89 @@
     }
     if (meta) meta.textContent = metaText();
     var vs = venues();
-    var any = false;
-    var html = "";
-    vs.forEach(function (v) {
-      var items = "";
-      racesOf(v).forEach(function (r) {
-        if (!r || !r.result) return;
-        any = true;
-        var fo = Array.isArray(r.result.finishOrder) ? r.result.finishOrder : [];
-        var order = fo.length
-          ? '<div class="order">' + fo.map(function (n) { return '<span class="o">' + esc(n) + "</span>"; }).join("<i>→</i>") + "</div>"
-          : '<div class="result-line">着順：―</div>';
-        var payouts = Array.isArray(r.result.payouts) ? r.result.payouts : [];
-        var pHtml = payouts.map(function (p) {
-          return '<div class="payout-line">' + esc(payoutText(p)) + "</div>";
-        }).join("");
-        items += '<div class="result-item"><div class="result-title">' +
-          esc(r.raceNo != null ? r.raceNo + "R" : "") + (r.name ? " " + esc(r.name) : "") + "</div>" +
-          order + pHtml + "</div>";
-      });
-      if (items) {
-        html += '<div class="section"><h3 class="pred-venue">' + esc(val(v.venueName, "開催場")) +
-          sourceBadge(v.sourceType) + '</h3><div class="result-list">' + items + "</div></div>";
-      }
+    if (!vs.length) { box.innerHTML = emptyState("本日の開催はありません。"); return; }
+    if (!state.predictionsLoaded) { box.innerHTML = emptyState("予想データを読み込んでいます…"); return; }
+
+    var M = reviewModel(), t = M.tot;
+    if (!M.vm.some(function (m) { return m.key === state.reviewVenue; })) state.reviewVenue = M.vm[0].key;
+    var bal = t.pay - t.inv;
+
+    // ---- 今日の結果整理 ----
+    var html = '<div class="panel"><div class="section-head"><span class="section-eyebrow">REVIEW WORKBENCH</span>' +
+      '<h3 class="section-title">今日の結果整理</h3>' +
+      '<p class="section-note">締切前に保存した正式な予想を、公式結果と同じレース単位で照合します。結果待ちは成績に含めません。</p></div>' +
+      '<div class="info-grid four">' +
+      infoCell("対象日", val(state.today.date)) +
+      infoCell("対象会場", vs.length + "場") +
+      infoCell("正式予想", t.preds + "R") +
+      infoCell("結果確定", t.settled + "R") +
+      infoCell("結果待ち", t.wait + "R") +
+      infoCell("参考(対象外)", M.referenceN + "件") +
+      infoCell("結果のあるR", t.results + "R") +
+      infoCell("取得外の予想", M.orphan + "R") + "</div></div>";
+
+    // ---- 実予想成績 ----
+    html += '<div class="section"><div class="section-head"><span class="section-eyebrow">PERFORMANCE</span>' +
+      '<h3 class="section-title">実予想成績</h3><p class="section-note">結果が確定したレースだけを集計します。</p></div>' +
+      '<div class="stat-grid four">' +
+      statCard("SETTLED", t.settled, "R", "結果確定（予想 " + t.preds + "R）") +
+      statCard("HITS", t.hits, "R", "的中") +
+      statCard("HIT RATE", t.settled ? (t.hits / t.settled * 100).toFixed(1) : "―", t.settled ? "%" : "", "的中率") +
+      statCard("RETURN RATE", t.inv ? (t.pay / t.inv * 100).toFixed(1) : "―", t.inv ? "%" : "", "回収率（払戻÷投資）") +
+      statCard("INVESTED", t.inv.toLocaleString("ja-JP"), "円", "確定分の投資") +
+      statCard("PAYOUT", t.pay.toLocaleString("ja-JP"), "円", "確定分の払戻") +
+      statCard("BALANCE", signedYen(bal).replace("円", ""), "円", "払戻 − 投資", balCls(bal)) +
+      statCard("PLANNED", t.planned.toLocaleString("ja-JP"), "円", "予定投資（結果待ち含む）") +
+      "</div></div>";
+
+    // ---- 会場別レビュー ----
+    html += '<div class="section"><div class="section-head"><span class="section-eyebrow">VENUE CARDS</span>' +
+      '<h3 class="section-title">会場別レビュー</h3><p class="section-note">会場カードを選ぶと、下にレースごとの結果が出ます。</p></div><div class="rv-grid">';
+    M.vm.forEach(function (m) {
+      var b = m.pay - m.inv;
+      html += '<button type="button" class="rv-card ' + typeClass(m.venue.sourceType) + '" data-rvenue="' + esc(m.key) + '" aria-pressed="' + (m.key === state.reviewVenue) + '">' +
+        '<span class="rv-top"><span class="rv-name">' + esc(val(m.venue.venueName, "開催場")) + sourceBadge(m.venue.sourceType) + "</span>" +
+        (m.key === state.reviewVenue ? '<span class="rv-sel">選択中</span>' : "") + "</span>" +
+        '<span class="rv-chips"><span class="chip">予想 <b>' + m.preds + "R</b></span>" +
+        '<span class="chip">' + (m.settled ? "結果 <b>" + m.settled + "R</b>" : "結果待ち") + "</span></span>" +
+        '<span class="rv-stats">' +
+        miniStat("的中", m.hits + "/" + m.settled + "R", m.settled ? pct(m.hits, m.settled) : "評価対象なし") +
+        miniStat("収支", m.settled ? signedYen(b) : "--", "確定実績のみ", m.settled ? balCls(b) : "") +
+        miniStat("予定投資", m.planned.toLocaleString("ja-JP") + "円", "結果待ち含む") +
+        miniStat("結果確定", m.settled + "/" + m.preds + "R", m.wait + "R待ち") +
+        "</span></button>";
     });
-    box.innerHTML = settlementHtml() +
-      (any
-        ? '<div class="section"><div class="section-head"><span class="section-eyebrow">RESULTS</span>' +
-          '<h3 class="section-title">確定したレース結果</h3></div></div>' + html
-        : emptyState("確定した結果はまだありません。レース終了後にここへ表示されます。"));
+    html += "</div></div>";
+
+    // ---- 選択した会場の詳細 ----
+    var cur = M.vm.filter(function (m) { return m.key === state.reviewVenue; })[0];
+    var items = "";
+    cur.rows.forEach(function (s) {
+      if (s.status === "none") return;
+      var badge = s.status === "hit" ? '<span class="verdict v-hit">的中</span>'
+        : s.status === "miss" ? '<span class="verdict v-miss">不的中</span>'
+        : s.status === "wait" ? '<span class="verdict v-wait">結果待ち</span>'
+        : '<span class="verdict v-none">予想なし</span>';
+      var cells = s.status === "wait" ? '<div class="rr-cell"><span>投資（予定）</span><b>' + yen(s.invest) + "</b></div>" : "";
+      if (s.status !== "wait") cells += '<div class="rr-cell"><span>着順</span><b class="rr-order">' + (s.combo ? esc(s.combo) : "--") + "</b></div>" +
+        '<div class="rr-cell"><span>3連単払戻</span><b>' + (s.winPay != null ? yen(s.winPay) : "--") + "</b></div>";
+      if (s.rec && s.status !== "wait") {
+        cells += '<div class="rr-cell"><span>投資</span><b>' + yen(s.invest) + "</b></div>" +
+          '<div class="rr-cell"><span>払戻</span><b>' + (s.status === "wait" ? "--" : yen(s.payout)) + "</b></div>" +
+          '<div class="rr-cell"><span>収支</span><b class="' + (s.status === "wait" ? "" : balCls(s.balance)) + '">' + (s.status === "wait" ? "--" : signedYen(s.balance)) + "</b></div>" +
+          '<div class="rr-cell"><span>当たり買い目</span><b>' +
+          (s.hit ? esc(s.hitTickets.map(function (x) { return x.combination + (x.tier ? "（" + x.tier + "）" : ""); }).join(" / ")) : "--") + "</b></div>";
+      }
+      items += '<div class="rr-card ' + s.status + '"><div class="rr-head"><span class="rr-r">' + esc(s.raceNo) + "R</span>" + badge + "</div>" +
+        (s.name ? '<div class="rr-name">' + esc(s.name) + "</div>" : "") + '<div class="rr-grid">' + cells + "</div></div>";
+    });
+    html += '<div class="section"><div class="rv-detail-head"><div class="section-head"><span class="section-eyebrow">SELECTED VENUE</span>' +
+      '<h3 class="section-title">' + esc(val(cur.venue.venueName, "開催場")) + " / " + esc(val(state.today.date)) + "</h3></div>" +
+      '<div class="rv-detail-chips"><span class="chip">予想 <b>' + cur.preds + "R</b></span><span class=\"chip\">予定投資 <b>" + cur.planned.toLocaleString("ja-JP") +
+      "円</b></span><span class=\"chip\">結果確定 <b>" + cur.settled + "R</b></span></div></div>" +
+      (items ? '<div class="rr-list">' + items + "</div>" : emptyState("この会場の確定結果・予想はまだありません。")) + "</div>";
+    if (M.referenceN) html += '<p class="note-line">参考 ' + M.referenceN + "件（発走後の参考分は正式成績に含めません）</p>";
+    box.innerHTML = html;
   }
 
   /* ---------- interactions (event delegation; survives re-render) ---------- */
@@ -677,7 +732,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest ? ev.target.closest("[data-venue-link],[data-venue],[data-race],[data-ptype],[data-pvenue],[data-prace],[data-copy]") : null;
+    var t = ev.target.closest ? ev.target.closest("[data-venue-link],[data-venue],[data-race],[data-ptype],[data-pvenue],[data-prace],[data-rvenue],[data-copy]") : null;
     if (!t) return;
     if (t.hasAttribute("data-venue-link")) {
       state.venueIndex = Number(t.getAttribute("data-venue-link")) || 0;
@@ -697,6 +752,9 @@
       state.predVenue = t.getAttribute("data-pvenue");
       state.predRace = null;
       renderPredictions();
+    } else if (t.hasAttribute("data-rvenue")) {
+      state.reviewVenue = t.getAttribute("data-rvenue");
+      renderReview();
     } else if (t.hasAttribute("data-prace")) {
       state.predRace = Number(t.getAttribute("data-prace"));
       renderPredictions();
