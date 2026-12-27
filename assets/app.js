@@ -15,11 +15,16 @@
     predictionsLoaded: false,
     venueIndex: 0,
     raceIndex: 0,
-    predDate: null, // null = latest date, "all" = every date
+    opDate: null, // 運用日（日本時間 現在−2時間の日付。02:00で切り替わる）
     predType: "all", // all | JRA | NAR | BANEI
   };
 
   function $(id) { return document.getElementById(id); }
+  // 運用日: 日本時間で「現在−2時間」の日付（UTC+7時間）。00:00〜01:59は前日扱い。
+  function operationalDate() {
+    return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+  state.opDate = operationalDate();
   function esc(s) {
     if (s === null || s === undefined) return "";
     return String(s)
@@ -68,6 +73,7 @@
       timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
     });
     function tick() {
+      if (operationalDate() !== state.opDate) { location.reload(); return; } // 02:00で今日が変わったら読み直す
       var now = new Date();
       dEl.textContent = dateFmt.format(now);
       tEl.textContent = timeFmt.format(now);
@@ -109,7 +115,8 @@
 
   function loadToday() {
     return fetchJson(TODAY_URL).then(function (data) {
-      state.today = data || {};
+      // 運用日と違う日のデータは表示しない（前日分は02:00で画面から消える）
+      state.today = (data && data.date === state.opDate) ? data : null;
     }).catch(function (err) {
       state.todayError = err;
       state.today = null;
@@ -305,8 +312,9 @@
     fetchPredictions().then(renderPredictions);
   }
   function predictionRecords() {
-    return (state.predictions && Array.isArray(state.predictions.recordList))
+    var list = (state.predictions && Array.isArray(state.predictions.recordList))
       ? state.predictions.recordList : [];
+    return list.filter(function (r) { return r && r.date === state.opDate; });
   }
   function tierClass(t) {
     if (t === "本線") return "tier-honsen";
@@ -325,71 +333,49 @@
     if (!box) return;
     var all = predictionRecords();
     if (meta) {
-      meta.textContent = state.predictions && state.predictions.generatedAt
-        ? "生成時刻：" + formatDateTime(state.predictions.generatedAt) : "";
+      meta.textContent = "対象日：" + state.opDate +
+        (state.predictions && state.predictions.generatedAt
+          ? "／生成時刻：" + formatDateTime(state.predictions.generatedAt) : "");
     }
     if (!all.length) {
-      box.innerHTML = emptyState("予想はまだありません。");
+      box.innerHTML = emptyState("本日の予想はまだありません。");
       return;
     }
-
-    // filters
-    var dates = [];
-    all.forEach(function (r) { if (r && r.date && dates.indexOf(r.date) < 0) dates.push(r.date); });
-    dates.sort().reverse();
     var types = [];
-    all.forEach(function (r) { if (r && r.sourceType && types.indexOf(r.sourceType) < 0) types.push(r.sourceType); });
-    if (state.predDate === null || (state.predDate !== "all" && dates.indexOf(state.predDate) < 0)) {
-      state.predDate = dates[0] || "all";
-    }
+    all.forEach(function (r) { if (r.sourceType && types.indexOf(r.sourceType) < 0) types.push(r.sourceType); });
     var list = all.filter(function (r) {
-      if (!r) return false;
-      if (state.predDate !== "all" && r.date !== state.predDate) return false;
-      if (state.predType !== "all" && r.sourceType !== state.predType) return false;
-      return true;
+      return state.predType === "all" || r.sourceType === state.predType;
     });
 
-    var html = '<div class="panel toolbar">' +
-      '<div class="filter-row"><span class="filter-label">DATE</span>';
-    dates.forEach(function (d) {
-      var n = all.filter(function (r) { return r && r.date === d; }).length;
-      html += '<button type="button" class="tab" data-pdate="' + esc(d) + '" aria-pressed="' + (state.predDate === d) + '">' +
-        esc(d) + ' <span class="badge">' + n + "件</span></button>";
-    });
-    html += '<button type="button" class="tab" data-pdate="all" aria-pressed="' + (state.predDate === "all") + '">すべて</button></div>';
-    html += '<div class="filter-row"><span class="filter-label">TYPE</span>' +
+    var html = '<div class="panel toolbar"><div class="filter-row"><span class="filter-label">TYPE</span>' +
       '<button type="button" class="tab" data-ptype="all" aria-pressed="' + (state.predType === "all") + '">すべて</button>';
     types.forEach(function (t) {
       html += '<button type="button" class="tab" data-ptype="' + esc(t) + '" aria-pressed="' + (state.predType === t) + '">' +
         esc(typeLabel(t)) + "</button>";
     });
     html += "</div>" +
-      '<p class="note-line">表示中 ' + list.length + "件／全 " + all.length + "件。正式＝締切前に保存した予想、参考＝発走後に保存した参考分です。</p></div>";
+      '<p class="note-line">本日の予想 ' + list.length + "件を表示中。正式＝締切前に保存した予想、参考＝発走後に保存した参考分です。日本時間の午前2時に切り替わります。</p></div>";
 
     if (!list.length) {
       box.innerHTML = html + emptyState("条件に合う予想はありません。");
       return;
     }
 
-    // group: date desc -> venue (first appearance) -> raceNo asc
-    var byDate = {};
-    list.forEach(function (r) { (byDate[r.date] = byDate[r.date] || []).push(r); });
-    Object.keys(byDate).sort().reverse().forEach(function (d) {
-      var order = [];
-      var byVenue = {};
-      byDate[d].forEach(function (r) {
-        var key = (r.sourceType || "") + "|" + (r.venueName || "");
-        if (!byVenue[key]) { byVenue[key] = []; order.push(key); }
-        byVenue[key].push(r);
-      });
-      html += '<div class="date-block"><h3 class="date-title">' + esc(d) + "</h3>";
-      order.forEach(function (key) {
-        var recs = byVenue[key].slice().sort(function (a, b) { return (a.raceNo || 0) - (b.raceNo || 0); });
-        html += '<h4 class="pred-venue">' + esc(val(recs[0].venueName, "開催場")) + sourceBadge(recs[0].sourceType) + "</h4>" +
-          '<div class="pred-list">' + recs.map(predCardHtml).join("") + "</div>";
-      });
-      html += "</div>";
+    // group: venue (first appearance) -> raceNo asc
+    var order = [];
+    var byVenue = {};
+    list.forEach(function (r) {
+      var key = (r.sourceType || "") + "|" + (r.venueName || "");
+      if (!byVenue[key]) { byVenue[key] = []; order.push(key); }
+      byVenue[key].push(r);
     });
+    html += '<div class="date-block"><h3 class="date-title">' + esc(state.opDate) + "</h3>";
+    order.forEach(function (key) {
+      var recs = byVenue[key].slice().sort(function (a, b) { return (a.raceNo || 0) - (b.raceNo || 0); });
+      html += '<h4 class="pred-venue">' + esc(val(recs[0].venueName, "開催場")) + sourceBadge(recs[0].sourceType) + "</h4>" +
+        '<div class="pred-list">' + recs.map(predCardHtml).join("") + "</div>";
+    });
+    html += "</div>";
     box.innerHTML = html;
   }
 
@@ -590,7 +576,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest ? ev.target.closest("[data-venue-link],[data-venue],[data-race],[data-pdate],[data-ptype],[data-copy]") : null;
+    var t = ev.target.closest ? ev.target.closest("[data-venue-link],[data-venue],[data-race],[data-ptype],[data-copy]") : null;
     if (!t) return;
     if (t.hasAttribute("data-venue-link")) {
       state.venueIndex = Number(t.getAttribute("data-venue-link")) || 0;
@@ -603,9 +589,6 @@
     } else if (t.hasAttribute("data-race")) {
       state.raceIndex = Number(t.getAttribute("data-race")) || 0;
       renderToday();
-    } else if (t.hasAttribute("data-pdate")) {
-      state.predDate = t.getAttribute("data-pdate");
-      renderPredictions();
     } else if (t.hasAttribute("data-ptype")) {
       state.predType = t.getAttribute("data-ptype");
       renderPredictions();

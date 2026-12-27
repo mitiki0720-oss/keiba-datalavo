@@ -1,0 +1,48 @@
+name: reset-keiba-daily-feeds
+
+# 毎日 JST 02:00 に、前日までのデータをHP用JSONから消す。
+#   - 予想（predictions.generated.json）: 運用日より前の日付の記録を削除
+#   - 今日のレース（today.generated.json）: 前日以前のデータなら空にする
+# 運用日 = 日本時間で「現在 − 2時間」の日付（scripts/lib/operational-date.mjs）。
+# JST 02:00 = UTC 17:00。GitHubのスケジュールは数分遅れることがあるが、02:00より前にはならない。
+on:
+  schedule:
+    - cron: '0 17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reset-keiba-daily-feeds
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Remove data older than the operational date
+        run: node scripts/prune-daily-data.mjs
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/keiba/predictions.generated.json data/keiba/today.generated.json
+          if git diff --cached --quiet; then
+            echo 'no changes'
+            exit 0
+          fi
+          git commit -m 'Reset previous daily keiba feeds [skip ci]'
+          for i in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase origin main || true
+            sleep 5
+          done
+          git push

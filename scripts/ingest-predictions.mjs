@@ -14,9 +14,12 @@
 // - recordedSavedAt は取り込み（＝公開生成）の実時刻。締切（発走時刻）より
 //   前に保存された正式分だけ recordedSaveState=validated になる。
 // - QAに失敗したファイルは取り込まず、理由を表示して終了コード1で終わる。
+// - 運用日（日本時間 現在−2時間の日付。02:00で切り替わる）より前の日付の記録は、
+//   取り込みのたびに公開JSONから削除する（未来日は残す）。
 
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { operationalDate } from './lib/operational-date.mjs';
 
 const TICKET_RE = /^(\d{2}) \| 3連単 \| (\d{1,2}-\d{1,2}-\d{1,2}) \| (厚め|本線|穴|大穴)$/;
 const TIER_ORDER = { '厚め': 0, '本線': 1, '穴': 2, '大穴': 3 };
@@ -195,6 +198,10 @@ function main() {
     console.error('QA失敗があったため、出力は書き換えていません');
     return;
   }
+  const opDate = operationalDate(nowIso ? new Date(nowIso).getTime() : Date.now());
+  const pruned = [...byId.values()].filter((r) => r.date < opDate);
+  for (const r of pruned) byId.delete(r.raceId);
+  if (pruned.length) console.log(`PRUNED: 運用日 ${opDate} より前の ${pruned.length} 件を公開JSONから削除`);
   const recordList = [...byId.values()].sort((a, b) =>
     (a.date + a.venueCode + String(a.raceNo).padStart(2, '0')) <
     (b.date + b.venueCode + String(b.raceNo).padStart(2, '0')) ? -1 : 1);

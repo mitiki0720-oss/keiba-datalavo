@@ -72,7 +72,7 @@ a { color: inherit; }
   background: radial-gradient(circle at 32% 28%, #ffffff 0%, #b8f0d2 28%, #34b783 70%, #1c7a55 100%);
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(52, 183, 131, 0.5);
 }
-.orb-sm { width: 16px; height: 16px; box-shadow: 0 0 0 3px rgba(47, 158, 107, 0.15); margin-right: 10px; vertical-align: -3px; }
+.orb-sm { display: inline-block; width: 16px; height: 16px; box-shadow: 0 0 0 3px rgba(47, 158, 107, 0.15); margin-right: 10px; vertical-align: -3px; }
 .brand-text { display: grid; line-height: 1.15; }
 .brand-title {
   font-family: var(--font-display); font-weight: 600;

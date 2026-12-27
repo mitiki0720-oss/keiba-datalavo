@@ -21,6 +21,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { operationalDate } from './lib/operational-date.mjs';
 
 const ROOT = path.resolve(process.cwd());
 const DATA_DIR = path.join(ROOT, 'data', 'keiba');
@@ -411,8 +412,8 @@ async function findMeeting(venueCode, dateStr, yyyymmdd, year, state) {
 }
 
 function jstToday() {
-  const now = new Date(Date.now() + 9 * 3600 * 1000);
-  return now.toISOString().slice(0, 10);
+  // 日本時間 02:00 で日付が切り替わる運用日を使う（HP・予想の切り替えと同じ）
+  return operationalDate();
 }
 
 async function main() {
