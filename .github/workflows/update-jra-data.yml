@@ -38,9 +38,20 @@ jobs:
             exit 0
           fi
           git commit -m 'Update JRA race data [skip ci]'
-          for i in 1 2 3; do
+          # push が競合したら、rebase で JSON を無理にマージせず、
+          # 最新の origin/main に合わせ直してから生成し直す（同じJSONを地方更新も触るため）。
+          for i in 1 2 3 4; do
             if git push; then exit 0; fi
-            git pull --rebase origin main || true
+            git rebase --abort 2>/dev/null || true
+            git fetch origin main
+            git reset --hard origin/main
+            node scripts/update-jra-data.mjs
+            git add -A data/keiba
+            if git diff --cached --quiet; then
+              echo 'no changes after refresh'
+              exit 0
+            fi
+            git commit -m 'Update JRA race data [skip ci]'
             sleep 5
           done
           git push

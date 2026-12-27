@@ -40,5 +40,20 @@ jobs:
             echo 'no changes'
           else
             git commit -m 'Update NAR today data'
+            # push が競合したら、最新の origin/main に合わせ直してから生成し直す
+            for i in 1 2 3 4; do
+              if git push; then exit 0; fi
+              git rebase --abort 2>/dev/null || true
+              git fetch origin main
+              git reset --hard origin/main
+              node scripts/update-nar-data.mjs
+              git add data/keiba/today.generated.json
+              if git diff --cached --quiet; then
+                echo 'no changes after refresh'
+                exit 0
+              fi
+              git commit -m 'Update NAR today data'
+              sleep 5
+            done
             git push
           fi
