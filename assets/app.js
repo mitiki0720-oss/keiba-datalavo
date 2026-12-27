@@ -17,6 +17,8 @@
     raceIndex: 0,
     opDate: null, // 運用日（日本時間 現在−2時間の日付。02:00で切り替わる）
     predType: "all", // all | JRA | NAR | BANEI
+    predVenue: null, // "sourceType|venueName"
+    predRace: null, // raceNo
   };
 
   function $(id) { return document.getElementById(id); }
@@ -327,6 +329,46 @@
     return t === "JRA" ? "中央" : (t === "NAR" ? "地方" : (t === "BANEI" ? "ばんえい" : t));
   }
 
+  function typeOrder(t) { return t === "JRA" ? 0 : (t === "NAR" ? 1 : 2); }
+
+  function parseSections(text) {
+    // 【見出し】で区切る。先頭の【日付 会場 R】は見出し扱い(head)にする。
+    var out = [];
+    var re = /^【(.+?)】[ \t]*$/gm;
+    var m, last = null;
+    while ((m = re.exec(text)) !== null) {
+      if (last) last.body = text.slice(last.start, m.index).replace(/^\s+|\s+$/g, "");
+      last = { title: m[1], start: re.lastIndex, body: "" };
+      out.push(last);
+    }
+    if (last) last.body = text.slice(last.start).replace(/^\s+|\s+$/g, "");
+    return out;
+  }
+
+  function entriesTableHtml(body) {
+    var rows = body.split("\n").map(function (l) { return l.replace(/^\s+|\s+$/g, ""); }).filter(Boolean);
+    var parsed = rows.map(function (l) { return l.split(" | "); });
+    // 8項目未満の行がある場合は表にせず原文のまま出す
+    if (!parsed.length || parsed.some(function (p) { return p.length < 9; })) return null;
+    var html = '<div class="table-wrap"><table class="entries pred-entries"><thead><tr>' +
+      "<th>馬番</th><th>枠</th><th>馬名</th><th>印</th><th>性齢</th><th>斤量</th><th>騎手</th><th>調教師</th><th>成績・人気など</th>" +
+      "</tr></thead><tbody>";
+    parsed.forEach(function (p) {
+      var w = Number(p[1]);
+      var mark = p[3] || "";
+      // 9番目の項目は全行「未取得」だったため表示しない(原文コピーには残る)
+      var rest = p.slice(9).map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("");
+      html += "<tr>" +
+        '<td><span class="umaban">' + esc(p[0]) + "</span></td>" +
+        '<td><span class="waku w' + (w >= 1 && w <= 8 ? w : 1) + '">' + esc(p[1]) + "</span></td>" +
+        '<td class="horse">' + esc(p[2]) + "</td>" +
+        '<td><span class="mk mk-' + (mark === "◎" ? "a" : mark === "○" ? "b" : mark === "▲" ? "c" : mark === "☆" ? "d" : mark === "△" ? "e" : "x") + '">' + esc(mark) + "</span></td>" +
+        "<td>" + esc(p[4]) + "</td><td>" + esc(p[5]) + "</td><td>" + esc(p[6]) + "</td><td>" + esc(p[7]) + "</td>" +
+        '<td class="rest">' + rest + "</td></tr>";
+    });
+    return html + "</tbody></table></div>";
+  }
+
   function renderPredictions() {
     var meta = $("prediction-meta");
     var box = $("prediction-content");
@@ -343,81 +385,140 @@
     }
     var types = [];
     all.forEach(function (r) { if (r.sourceType && types.indexOf(r.sourceType) < 0) types.push(r.sourceType); });
+    types.sort(function (a, b) { return typeOrder(a) - typeOrder(b); });
+    if (state.predType !== "all" && types.indexOf(state.predType) < 0) state.predType = "all";
     var list = all.filter(function (r) {
       return state.predType === "all" || r.sourceType === state.predType;
     });
 
-    var html = '<div class="panel toolbar"><div class="filter-row"><span class="filter-label">TYPE</span>' +
-      '<button type="button" class="tab" data-ptype="all" aria-pressed="' + (state.predType === "all") + '">すべて</button>';
-    types.forEach(function (t) {
-      html += '<button type="button" class="tab" data-ptype="' + esc(t) + '" aria-pressed="' + (state.predType === t) + '">' +
-        esc(typeLabel(t)) + "</button>";
-    });
-    html += "</div>" +
-      '<p class="note-line">本日の予想 ' + list.length + "件を表示中。正式＝締切前に保存した予想、参考＝発走後に保存した参考分です。日本時間の午前2時に切り替わります。</p></div>";
-
-    if (!list.length) {
-      box.innerHTML = html + emptyState("条件に合う予想はありません。");
-      return;
-    }
-
-    // group: venue (first appearance) -> raceNo asc
-    var order = [];
-    var byVenue = {};
+    // 会場ごとにまとめる(JRA→NAR→ばんえい、同種は初出順)
+    var order = [], byVenue = {};
     list.forEach(function (r) {
       var key = (r.sourceType || "") + "|" + (r.venueName || "");
       if (!byVenue[key]) { byVenue[key] = []; order.push(key); }
       byVenue[key].push(r);
     });
-    html += '<div class="date-block"><h3 class="date-title">' + esc(state.opDate) + "</h3>";
-    order.forEach(function (key) {
-      var recs = byVenue[key].slice().sort(function (a, b) { return (a.raceNo || 0) - (b.raceNo || 0); });
-      html += '<h4 class="pred-venue">' + esc(val(recs[0].venueName, "開催場")) + sourceBadge(recs[0].sourceType) + "</h4>" +
-        '<div class="pred-list">' + recs.map(predCardHtml).join("") + "</div>";
+    order.sort(function (a, b) { return typeOrder(a.split("|")[0]) - typeOrder(b.split("|")[0]); });
+    order.forEach(function (k) {
+      byVenue[k].sort(function (a, b) { return (a.raceNo || 0) - (b.raceNo || 0); });
     });
-    html += "</div>";
+    if (!byVenue[state.predVenue]) { state.predVenue = order[0]; state.predRace = null; }
+    var recs = byVenue[state.predVenue];
+    var cur = recs.filter(function (r) { return r.raceNo === state.predRace; })[0];
+    if (!cur) { cur = recs[0]; state.predRace = cur.raceNo; }
+
+    var formalN = list.filter(function (r) { return r.predictionScope === "formal"; }).length;
+    var html = '<div class="stat-grid">' +
+      statCard("PREDICTIONS", list.length, "R", "本日の予想レース数") +
+      statCard("VENUES", order.length, "場", "予想のある開催場") +
+      statCard("FORMAL", formalN, "R", "締切前に保存した正式分") +
+      "</div>";
+
+    html += '<div class="panel toolbar"><div class="section-head"><span class="section-eyebrow">QUICK SELECT</span>' +
+      '<h3 class="section-title">開催場とレースを選ぶ</h3>' +
+      '<p class="section-note">開催場とレースを選ぶと、買い目と予想の中身が下に表示されます。日本時間の午前2時に前日分は消えます。</p></div>' +
+      '<div class="filter-row"><span class="filter-label">TYPE</span>' +
+      '<button type="button" class="tab" data-ptype="all" aria-pressed="' + (state.predType === "all") + '">すべて</button>';
+    types.forEach(function (t) {
+      html += '<button type="button" class="tab" data-ptype="' + esc(t) + '" aria-pressed="' + (state.predType === t) + '">' +
+        esc(typeLabel(t)) + "</button>";
+    });
+    html += '</div><div class="filter-row"><span class="filter-label">VENUE</span></div><div class="pv-grid">';
+    order.forEach(function (key) {
+      var rs = byVenue[key];
+      var times = rs.map(function (r) { return r.postTime; }).filter(Boolean).sort();
+      html += '<button type="button" class="pv-card ' + typeClass(rs[0].sourceType) + '" data-pvenue="' + esc(key) + '" aria-pressed="' + (key === state.predVenue) + '">' +
+        '<span class="pv-name">' + esc(val(rs[0].venueName, "開催場")) + sourceBadge(rs[0].sourceType) + "</span>" +
+        '<span class="pv-count">' + rs.length + "<small>R 予想</small></span>" +
+        '<span class="pv-time">' + esc(times.length ? times[0] + "〜" + times[times.length - 1] : "―") + "</span></button>";
+    });
+    html += '</div><div class="filter-row"><span class="filter-label">RACE</span></div><div class="race-tabs">';
+    recs.forEach(function (r) {
+      html += '<button type="button" class="race-tab" data-prace="' + esc(r.raceNo) + '" aria-pressed="' + (r.raceNo === state.predRace) + '">' +
+        '<span class="rn">' + esc(r.raceNo) + 'R</span><span class="rt">' + esc(val(r.postTime)) + "</span></button>";
+    });
+    html += "</div></div>";
+
+    html += predDetailHtml(cur);
     box.innerHTML = html;
   }
 
-  function predCardHtml(rec) {
+  function predDetailHtml(rec) {
     var formal = rec.predictionScope === "formal";
-    var scopeBadge = formal
-      ? '<span class="badge badge-formal">正式</span>'
-      : '<span class="badge badge-ref">参考</span>';
-    var stateBadge = rec.recordedSaveState === "validated"
-      ? '<span class="badge">締切前保存</span>' : "";
-    var chips = [];
-    chips.push('<span class="chip">発走 <b>' + esc(val(rec.postTime)) + "</b></span>");
-    if (formal) {
-      chips.push('<span class="chip">買い目 <b>' + esc(val(rec.purchasePoints, 0)) + "点</b></span>");
-      chips.push('<span class="chip">投資 <b>' + yen(rec.investmentYen) + "</b></span>");
-    } else {
-      chips.push('<span class="chip">名目 <b>' + esc(rec.nominalPoints || 0) + "点</b></span>");
-      chips.push('<span class="chip">精算対象外（発走後の参考）</span>');
-    }
-    chips.push('<span class="chip">保存 <b>' + esc(formatDateTime(rec.recordedSavedAt)) + "</b></span>");
+    var scopeBadge = formal ? '<span class="badge badge-formal">正式</span>' : '<span class="badge badge-ref">参考</span>';
+    var stateBadge = rec.recordedSaveState === "validated" ? '<span class="badge">締切前保存</span>' : "";
 
-    var ticketsHtml = "";
-    if (formal && Array.isArray(rec.tickets) && rec.tickets.length) {
-      ticketsHtml = '<div class="tickets">' + rec.tickets.map(function (t) {
-        t = t || {};
-        return '<span class="ticket"><span class="tn">' + esc(t.no != null ? ("0" + t.no).slice(-2) : "") +
-          '</span><span class="tc">' + esc(t.combination || "") + "</span>" +
-          '<span class="tier ' + tierClass(t.tier) + '">' + esc(t.tier || "") + "</span>" +
-          (t.betType && t.betType !== "3連単" ? '<span class="tn">' + esc(t.betType) + "</span>" : "") + "</span>";
+    // ---- 左: 買い目 ----
+    var left = '<div class="panel pred-left"><div class="section-head"><span class="section-eyebrow">TICKETS</span>' +
+      '<h3 class="section-title">買い目</h3></div>' +
+      '<div class="pred-race-title"><b>' + esc(val(rec.venueName, "")) + " " + esc(rec.raceNo) + "R</b>" +
+      (rec.raceName ? "<span>" + esc(rec.raceName) + "</span>" : "") + "</div>" +
+      '<div class="pred-badges">' + sourceBadge(rec.sourceType) + scopeBadge + stateBadge + "</div>" +
+      '<div class="info-grid">' +
+      infoCell("発走", val(rec.postTime)) +
+      infoCell(formal ? "買い目点数" : "名目点数", (formal ? val(rec.purchasePoints, 0) : (rec.nominalPoints || 0)) + "点") +
+      infoCell(formal ? "投資" : "名目投資", yen(formal ? rec.investmentYen : rec.nominalInvestmentYen)) +
+      infoCell("保存", formatDateTime(rec.recordedSavedAt)) + "</div>";
+    if (!formal) left += '<p class="note-line">発走後に保存した参考分です。成績の精算対象外です。</p>';
+
+    var tickets = Array.isArray(rec.tickets) ? rec.tickets : [];
+    if (tickets.length) {
+      var tiers = [], by = {};
+      tickets.forEach(function (t) {
+        var k = (t && t.tier) || "";
+        if (!by[k]) { by[k] = []; tiers.push(k); }
+        by[k].push(t || {});
+      });
+      left += '<div class="tier-chips">' + tiers.map(function (k) {
+        return '<span class="tier ' + tierClass(k) + '">' + esc(k || "区分なし") + " " + by[k].length + "点</span>";
       }).join("") + "</div>";
+      tiers.forEach(function (k) {
+        left += '<div class="tk-group"><div class="tk-head"><span class="tier ' + tierClass(k) + '">' + esc(k || "区分なし") +
+          '</span><span class="tk-n">' + by[k].length + "点</span></div><ul class=\"tk-list\">" +
+          by[k].map(function (t) {
+            return '<li class="tk"><span class="tn">' + esc(t.no != null ? ("0" + t.no).slice(-2) : "") + "</span>" +
+              '<span class="tc">' + esc(t.combination || "") + "</span>" +
+              '<span class="tb">' + esc(t.betType || "") + "</span></li>";
+          }).join("") + "</ul></div>";
+      });
+    } else {
+      left += '<p class="note-line">この予想には買い目がありません。</p>';
     }
+    left += "</div>";
+
+    // ---- 右: 予想の中身 ----
     var body = rec.predictionText || rec.text || "";
-    var raw = body
-      ? '<details class="raw"><summary>予想素材の原文をひらく</summary><div class="raw-body">' +
-        '<button type="button" class="copy-btn" data-copy="' + esc(rec.raceId || "") + '">原文をコピー</button>' +
-        '<pre class="raw-text">' + esc(body) + "</pre></div></details>"
-      : "";
-    return '<article class="pred-card"><div class="pred-top">' +
-      '<span class="pred-r">' + esc(rec.raceNo != null ? rec.raceNo : "") + "R</span>" +
-      '<span class="pred-name">' + esc(rec.raceName || "") + "</span>" +
-      scopeBadge + stateBadge + "</div>" +
-      '<div class="pred-chips">' + chips.join("") + "</div>" + ticketsHtml + raw + "</article>";
+    var right = '<div class="panel pred-right"><div class="pred-right-head"><div class="section-head">' +
+      '<span class="section-eyebrow">RACE MATERIAL</span><h3 class="section-title">出走表と予想の中身</h3></div>' +
+      (body ? '<button type="button" class="copy-btn" data-copy="' + esc(rec.raceId || "") + '">原文をまるごとコピー</button>' : "") + "</div>";
+    if (!body) {
+      right += emptyState("このレースの予想原文は保存されていません。");
+    } else {
+      var secs = parseSections(body);
+      var shown = 0;
+      secs.forEach(function (s, i) {
+        if (i === 0) return;             // 先頭【日付 会場 R】は左の見出しと重複
+        if (s.title === "買い目") return; // 左の買い目と重複(原文コピーには含まれる)
+        shown++;
+        if (s.title === "出走表") {
+          var tbl = entriesTableHtml(s.body);
+          right += '<section class="pm-sec"><h4>' + esc(s.title) + "</h4>" +
+            (tbl || '<pre class="raw-text">' + esc(s.body) + "</pre>") + "</section>";
+        } else if (s.title === "設計メモ") {
+          right += '<details class="raw"><summary>設計メモ・読み込み証跡をひらく</summary><div class="raw-body"><div class="pm-text">' +
+            esc(s.body) + "</div></div></details>";
+        } else {
+          right += '<section class="pm-sec"><h4>' + esc(s.title) + '</h4><div class="pm-text">' + esc(s.body) + "</div></section>";
+        }
+      });
+      if (!shown) right += '<pre class="raw-text">' + esc(body) + "</pre>";
+    }
+    right += "</div>";
+    return '<div class="pred-grid">' + left + right + "</div>";
+  }
+
+  function infoCell(label, value) {
+    return '<div class="info-cell"><span class="info-label">' + esc(label) + '</span><span class="info-value">' + esc(value) + "</span></div>";
   }
 
   /* ---------- Review (results & payouts from today feed) ---------- */
@@ -576,7 +677,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest ? ev.target.closest("[data-venue-link],[data-venue],[data-race],[data-ptype],[data-copy]") : null;
+    var t = ev.target.closest ? ev.target.closest("[data-venue-link],[data-venue],[data-race],[data-ptype],[data-pvenue],[data-prace],[data-copy]") : null;
     if (!t) return;
     if (t.hasAttribute("data-venue-link")) {
       state.venueIndex = Number(t.getAttribute("data-venue-link")) || 0;
@@ -591,6 +692,13 @@
       renderToday();
     } else if (t.hasAttribute("data-ptype")) {
       state.predType = t.getAttribute("data-ptype");
+      renderPredictions();
+    } else if (t.hasAttribute("data-pvenue")) {
+      state.predVenue = t.getAttribute("data-pvenue");
+      state.predRace = null;
+      renderPredictions();
+    } else if (t.hasAttribute("data-prace")) {
+      state.predRace = Number(t.getAttribute("data-prace"));
       renderPredictions();
     } else if (t.hasAttribute("data-copy")) {
       var id = t.getAttribute("data-copy");
