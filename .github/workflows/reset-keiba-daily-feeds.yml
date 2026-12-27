@@ -13,8 +13,9 @@ on:
 permissions:
   contents: write
 
+# 同じデータファイルを書く3つのワークフローは、同時に動かさず順番に実行する
 concurrency:
-  group: reset-keiba-daily-feeds
+  group: keiba-data-write
   cancel-in-progress: false
 
 jobs:
